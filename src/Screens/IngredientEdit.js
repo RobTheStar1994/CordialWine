@@ -1,5 +1,6 @@
 import { FAB, TextInput, Button } from "react-native-paper";
 import { View, StyleSheet, ScrollView, Alert } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import { theme } from "~/Constants/theme";
 import { ingredientSelector } from "~/Utils/selectors.utils";
@@ -10,6 +11,7 @@ import { ConfirmationDialog } from "~/Components/ConfirmationDialog";
 
 const IngredientEdit = ({ navigation, route }) => {
   const dispatch = useDispatch();
+  const insets = useSafeAreaInsets();
   const { ingredientID, create = false } = route.params;
   const selectedIngredient = useSelector((state) => ingredientSelector(state, ingredientID));
   const [name, setNamne] = useState(selectedIngredient?.name);
@@ -63,7 +65,7 @@ const IngredientEdit = ({ navigation, route }) => {
       </ScrollView>
       <FAB
         icon="arrow-left"
-        style={styles.fab}
+        style={[styles.fab, { bottom: insets.bottom }]}
         onPress={handleBack}
         theme={{
           colors: {

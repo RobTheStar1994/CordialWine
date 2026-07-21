@@ -1,5 +1,6 @@
 import { Divider, Text, FAB, IconButton, Portal, Snackbar, Chip } from "react-native-paper";
 import { View, StyleSheet, ScrollView, Image, Dimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import IngredientsList from "~/Components/IngredientsList";
 import { getIngredientsNeeded } from "~/Utils/cocktails.utils";
@@ -28,6 +29,7 @@ import { defaultTags } from "~/Constants/tags";
 
 const CocktailDetails = ({ navigation, route }) => {
   const dispatch = useDispatch();
+  const insets = useSafeAreaInsets();
   const { cocktailID } = route.params;
   const selectedCocktail = useSelector((state) => cocktailSelector(state, cocktailID));
   const ingredients = useSelector(allIngredientsSelector);
@@ -175,7 +177,7 @@ const CocktailDetails = ({ navigation, route }) => {
       </ScrollView>
       <FAB
         icon="star"
-        style={styles.fab}
+        style={[styles.fab, { bottom: insets.bottom }]}
         onPress={() => {
           dispatch(toggleFavoritedCocktail({ profileID: selectedProfileID, cocktailID: selectedCocktail.id }));
           if (!favorite) {

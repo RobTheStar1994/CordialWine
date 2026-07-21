@@ -1,5 +1,6 @@
 import { Divider, Text, FAB, IconButton, Portal, Snackbar } from "react-native-paper";
 import { View, StyleSheet, ScrollView, Dimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import CocktailsList from "~/Components/CocktailsList";
 import { getCocktailsUsedIn } from "~/Utils/ingredients.utils";
@@ -21,6 +22,7 @@ import { useEffect } from "react";
 
 const IngredientDetails = ({ navigation, route }) => {
   const dispatch = useDispatch();
+  const insets = useSafeAreaInsets();
   const { ingredientID } = route.params;
   const selectedIngredient = useSelector((state) => ingredientSelector(state, ingredientID));
   const cocktails = useSelector(allCocktailsSelector);
@@ -115,7 +117,7 @@ const IngredientDetails = ({ navigation, route }) => {
           />
         </View>
       </ScrollView>
-      <View style={styles.fabRow}>
+      <View style={[styles.fabRow, { bottom: insets.bottom }]}>
         <FAB
           icon="cart"
           onPress={() => {

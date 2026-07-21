@@ -19,7 +19,6 @@ const CocktailsList = ({ cocktails = [], onCardPress = NOOP }) => {
           }}
         />
       )}
-      estimatedItemSize={200}
       ListFooterComponent={() => <View style={{ height: 150 }} />}
     />
   );

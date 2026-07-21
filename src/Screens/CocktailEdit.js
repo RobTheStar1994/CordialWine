@@ -1,5 +1,6 @@
 import { Divider, Text, FAB, TextInput, Button } from "react-native-paper";
 import { View, StyleSheet, ScrollView, Alert } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import { theme } from "~/Constants/theme";
 import { useState, useEffect } from "react";
@@ -22,6 +23,7 @@ import { deleteCachedCocktailImage } from "~/Utils/cache.utils";
 
 const CocktailEdit = ({ navigation, route }) => {
   const dispatch = useDispatch();
+  const insets = useSafeAreaInsets();
   const { cocktailID, create = false } = route.params;
   const selectedCocktail = useSelector((state) => cocktailSelector(state, cocktailID));
   const allIngredients = useSelector(allIngredientsSelector);
@@ -113,7 +115,7 @@ const CocktailEdit = ({ navigation, route }) => {
       </ScrollView>
       <FAB
         icon="arrow-left"
-        style={styles.fab}
+        style={[styles.fab, { bottom: insets.bottom }]}
         onPress={handleBack}
         theme={{
           colors: {

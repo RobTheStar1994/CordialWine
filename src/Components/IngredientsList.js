@@ -28,7 +28,6 @@ const IngredientsList = ({
           showQuantities={showQuantities}
         />
       )}
-      estimatedItemSize={200}
       ListFooterComponent={() =>
         allowDelete ? <IngredientSelectorModal onIngredientAdd={onIngredientAdd} /> : <View style={{ height: 150 }} />
       }
