@@ -8486,20 +8486,668 @@ export const defaultCocktails = [
     ],
     editable: false,
   },
+  {
+    id: 218,
+    name: "Kingston Negroni",
+    description:
+      "The Kingston Negroni is a Jamaican twist on the classic Negroni, created by bartender Joaquín Simó. By swapping the gin for a funky, high-ester Jamaican rum, it keeps the bittersweet backbone of the original while adding tropical, hogo-driven depth. It has become a modern favorite among rum and Negroni lovers alike.",
+    steps: [
+      "Add the dark rum, Campari, and sweet vermouth into a mixing glass with ice and stir until well-chilled.",
+      "Strain into a rocks glass over fresh ice (preferably a large cube or chunk of block ice).",
+      "Garnish with an orange twist.",
+      "*Note: While we simplify all dark and white rums under these two categories, a funky Jamaican rum is normally used for this recipe.",
+    ],
+    ingredients: [
+      {
+        id: 1,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 7,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 11,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 9,
+        quantity: "1 twist",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 219,
+    name: "Mezcal Negroni",
+    description:
+      "The Mezcal Negroni is a smoky variation of the classic Negroni that replaces gin with mezcal. The agave spirit's earthy, smoldering character plays against Campari's bitterness and sweet vermouth's richness, giving the drink a bold, contemporary edge that has made it a staple of modern cocktail bars.",
+    steps: [
+      "Add the mezcal, Campari, and sweet vermouth into a mixing glass with ice and stir until well-chilled.",
+      "Strain into a rocks glass over fresh ice (preferably a large cube or chunk of block ice).",
+      "Garnish with an orange twist.",
+    ],
+    ingredients: [
+      {
+        id: 80,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 7,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 11,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 9,
+        quantity: "1 twist",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 220,
+    name: "Negroni Sbagliato",
+    description:
+      "The Negroni Sbagliato, meaning 'mistaken Negroni' in Italian, was reportedly created by accident in the 1970s at Bar Basso in Milan, when bartender Mirko Stocchetto reached for sparkling wine instead of gin. The happy mistake produced a lighter, effervescent aperitivo that has since become a beloved classic in its own right.",
+    steps: [
+      "Add the Campari and sweet vermouth to an ice-filled rocks glass.",
+      "Top with the sparkling wine (normally prosecco) and stir gently to combine.",
+      "Garnish with an orange half-wheel.",
+    ],
+    ingredients: [
+      {
+        id: 7,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 11,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 61,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 9,
+        quantity: "1 half-wheel",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 221,
+    name: "Smoked Old Fashioned",
+    description:
+      "The Smoked Old Fashioned is a modern take on the timeless Old Fashioned, adding a layer of aromatic wood smoke to the classic combination of whiskey, sugar, and bitters. Popularized in the 2010s alongside the rise of smoking guns and cloches behind the bar, it delivers a dramatic presentation and a rich, campfire depth.",
+    steps: [
+      "Smoke a rocks glass using a smoking gun and wood chips, then cover to trap the smoke.",
+      "Stir the bourbon, simple syrup, and Angostura bitters with ice until well-chilled.",
+      "Strain into the smoked glass over a large ice cube.",
+      "Garnish with an orange zest twist and a maraschino cherry.",
+    ],
+    ingredients: [
+      {
+        id: 35,
+        quantity: "2 oz",
+        optional: false,
+      },
+      {
+        id: 36,
+        quantity: "1/4 oz",
+        optional: false,
+      },
+      {
+        id: 4,
+        quantity: "2 dashes",
+        optional: false,
+      },
+      {
+        id: 9,
+        quantity: "1 twist",
+        optional: true,
+      },
+      {
+        id: 23,
+        quantity: "1",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 222,
+    name: "Rum Old Fashioned",
+    description:
+      "The Rum Old Fashioned swaps whiskey for aged rum, bringing tropical warmth and molasses-rich sweetness to the classic Old Fashioned template. The rum's natural caramel notes pair beautifully with bitters, making for a smooth, sippable variation that highlights the depth of a good dark rum.",
+    steps: [
+      "Stir the dark rum, rich sugar syrup, Angostura bitters, and orange bitters with ice until well-chilled.",
+      "Strain into a rocks glass over a large ice cube.",
+      "Garnish with an orange zest twist.",
+    ],
+    ingredients: [
+      {
+        id: 1,
+        quantity: "2 oz",
+        optional: false,
+      },
+      {
+        id: 3,
+        quantity: "1/4 oz",
+        optional: false,
+      },
+      {
+        id: 4,
+        quantity: "2 dashes",
+        optional: false,
+      },
+      {
+        id: 12,
+        quantity: "1 dash",
+        optional: true,
+      },
+      {
+        id: 9,
+        quantity: "1 twist",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 223,
+    name: "Oaxaca Old Fashioned",
+    description:
+      "The Oaxaca Old Fashioned was created by bartender Phil Ward in 2007 at Death & Co in New York City. Named after the Mexican state renowned for its mezcal, the drink blends reposado tequila with a touch of smoky mezcal over an agave-sweetened Old Fashioned base, becoming one of the most influential agave cocktails of the modern era.",
+    steps: [
+      "Stir the reposado tequila, mezcal, agave syrup, and Angostura bitters with ice until well-chilled.",
+      "Strain into a rocks glass over a large ice cube.",
+      "Flame an orange twist over the drink and drop it in.",
+    ],
+    ingredients: [
+      {
+        id: 46,
+        quantity: "1 1/2 oz",
+        optional: false,
+      },
+      {
+        id: 80,
+        quantity: "1/2 oz",
+        optional: false,
+      },
+      {
+        id: 18,
+        quantity: "1 tsp",
+        optional: false,
+      },
+      {
+        id: 4,
+        quantity: "2 dashes",
+        optional: false,
+      },
+      {
+        id: 9,
+        quantity: "1 twist",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 224,
+    name: "Wisconsin Old Fashioned",
+    description:
+      "The Wisconsin Old Fashioned is a regional American classic, a beloved staple of supper clubs across the state of Wisconsin. Unlike the whiskey-based original, it is traditionally built with brandy and muddled fruit, then topped with soda for a sweeter, lighter drink. Locals order it 'sweet' with lemon-lime soda or 'sour' with a sour mix.",
+    steps: [
+      "In a rocks glass, muddle the orange slice, maraschino cherry, sugar, and Angostura bitters.",
+      "Fill the glass with ice and add the brandy.",
+      "Top with lemon-lime soda and stir gently.",
+      "Garnish with an additional orange slice and cherry.",
+    ],
+    ingredients: [
+      {
+        id: 112,
+        quantity: "2 oz",
+        optional: false,
+      },
+      {
+        id: 58,
+        quantity: "1 tsp",
+        optional: false,
+      },
+      {
+        id: 4,
+        quantity: "2 dashes",
+        optional: false,
+      },
+      {
+        id: 9,
+        quantity: "1 slice",
+        optional: false,
+      },
+      {
+        id: 23,
+        quantity: "1",
+        optional: false,
+      },
+      {
+        id: 133,
+        quantity: "To top",
+        optional: false,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 225,
+    name: "Frozen Margarita",
+    description:
+      "The Frozen Margarita is a blended, slushy version of the classic Margarita, popularized in 1971 when Dallas restaurateur Mariano Martinez adapted a soft-serve ice cream machine to churn out the drink. Its icy texture and refreshing balance of tequila, orange liqueur, and lime made it an enduring symbol of summer and celebration.",
+    steps: [
+      "Add the blanco tequila, triple sec, lime juice, and simple syrup to a blender.",
+      "Add about 1 cup of ice and blend until smooth and slushy.",
+      "Pour into a salt-rimmed glass.",
+      "Garnish with a lime wheel.",
+    ],
+    ingredients: [
+      {
+        id: 14,
+        quantity: "2 oz",
+        optional: false,
+      },
+      {
+        id: 15,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 2,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 36,
+        quantity: "1/2 oz",
+        optional: false,
+      },
+      {
+        id: 32,
+        quantity: "Rim",
+        optional: true,
+      },
+      {
+        id: 6,
+        quantity: "1 wheel",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 226,
+    name: "Brandy Milk Punch",
+    description:
+      "Brandy Milk Punch is a New Orleans classic, a smooth and comforting drink often enjoyed at brunch or as a nightcap. Combining brandy with milk, sugar, and vanilla, then dusted with nutmeg, it dates back to the 19th century and remains a beloved fixture of Crescent City drinking culture.",
+    steps: [
+      "Add the brandy, milk, and vanilla simple syrup to a shaker with ice and shake until well-chilled.",
+      "Strain into a chilled glass.",
+      "Garnish with freshly grated nutmeg.",
+    ],
+    ingredients: [
+      {
+        id: 112,
+        quantity: "2 oz",
+        optional: false,
+      },
+      {
+        id: 94,
+        quantity: "2 oz",
+        optional: false,
+      },
+      {
+        id: 104,
+        quantity: "1/2 oz",
+        optional: false,
+      },
+      {
+        id: 111,
+        quantity: "to garnish",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 227,
+    name: "Bourbon Milk Punch",
+    description:
+      "Bourbon Milk Punch is the whiskey-based sibling of the New Orleans classic, trading brandy for the sweet, oaky warmth of bourbon. Rich and creamy with a hint of vanilla and nutmeg, it is a favorite morning cocktail in the American South, equally at home at a leisurely brunch or as a soothing after-dinner treat.",
+    steps: [
+      "Add the bourbon, milk, and vanilla simple syrup to a shaker with ice and shake until well-chilled.",
+      "Strain into a chilled glass.",
+      "Garnish with freshly grated nutmeg.",
+    ],
+    ingredients: [
+      {
+        id: 35,
+        quantity: "2 oz",
+        optional: false,
+      },
+      {
+        id: 94,
+        quantity: "2 oz",
+        optional: false,
+      },
+      {
+        id: 104,
+        quantity: "1/2 oz",
+        optional: false,
+      },
+      {
+        id: 111,
+        quantity: "to garnish",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 228,
+    name: "Mudslide",
+    description:
+      "The Mudslide is a decadent, dessert-like cocktail believed to have originated in the 1950s at the Wreck Bar in Grand Cayman. Combining vodka, coffee liqueur, and Irish cream with cream, it is often served over ice or blended into a milkshake-style drink, making it a sweet and indulgent crowd-pleaser.",
+    steps: [
+      "Add the vodka, coffee liqueur, Irish cream, and cream to a shaker with ice and shake until well-chilled.",
+      "Strain into a rocks glass over fresh ice.",
+      "Top with whipped cream and dust with cocoa powder.",
+    ],
+    ingredients: [
+      {
+        id: 29,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 89,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 92,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 87,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 95,
+        quantity: "to top",
+        optional: true,
+      },
+      {
+        id: 135,
+        quantity: "to garnish",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 229,
+    name: "Kir Imperiale",
+    description:
+      "The Kir Imperiale is an elegant variation of the classic French Kir Royale, replacing crème de cassis with Chambord black raspberry liqueur. Topped with sparkling wine, it offers a fruity, refined aperitif with a beautiful jewel-toned hue, making it a popular choice for celebrations and toasts.",
+    steps: [
+      "Pour the Chambord into a chilled Champagne flute.",
+      "Top slowly with the sparkling wine.",
+      "Garnish with a raspberry.",
+    ],
+    ingredients: [
+      {
+        id: 70,
+        quantity: "1/2 oz",
+        optional: false,
+      },
+      {
+        id: 61,
+        quantity: "to top",
+        optional: false,
+      },
+      {
+        id: 84,
+        quantity: "1",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 230,
+    name: "Alexander The Great",
+    description:
+      "Alexander The Great is a creamy, coffee-forward cocktail created in the mid-20th century and famously associated with entertainer Nat King Cole. A cousin of the Brandy Alexander, it combines vodka with coffee liqueur, crème de cacao, and cream for a smooth, dessert-like drink with a rich mocha character.",
+    steps: [
+      "Add the vodka, coffee liqueur, crème de cacao, and cream to a shaker with ice and shake until well-chilled.",
+      "Fine strain into a chilled coupe glass.",
+      "Garnish with freshly grated nutmeg.",
+    ],
+    ingredients: [
+      {
+        id: 29,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 89,
+        quantity: "1/2 oz",
+        optional: false,
+      },
+      {
+        id: 110,
+        quantity: "1/2 oz",
+        optional: false,
+      },
+      {
+        id: 87,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 111,
+        quantity: "to garnish",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 231,
+    name: "Brandy Alexander",
+    description:
+      "The Brandy Alexander is a classic creamy cocktail that rose to popularity in the early 20th century. Combining brandy with crème de cacao and cream, it is a smooth, chocolatey after-dinner drink. It was famously a favorite of John Lennon and remains a timeless dessert cocktail.",
+    steps: [
+      "Add the brandy, crème de cacao, and cream to a shaker with ice and shake until well-chilled.",
+      "Fine strain into a chilled coupe glass.",
+      "Garnish with freshly grated nutmeg.",
+    ],
+    ingredients: [
+      {
+        id: 112,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 110,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 87,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 111,
+        quantity: "to garnish",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 232,
+    name: "Slippery Nipple",
+    description:
+      "The Slippery Nipple is a layered shooter that became popular in the 1980s and 1990s. Its striking presentation comes from floating Irish cream over sambuca, creating distinct bands, often finished with a drop of grenadine that sinks through the middle. It is a playful, sweet shot with a licorice-forward kick.",
+    steps: [
+      "Pour the sambuca into a shot glass.",
+      "Slowly layer the Irish cream on top by pouring over the back of a bar spoon.",
+      "Add a single drop of grenadine in the center, if desired.",
+    ],
+    ingredients: [
+      {
+        id: 150,
+        quantity: "1/2 oz",
+        optional: false,
+      },
+      {
+        id: 92,
+        quantity: "1/2 oz",
+        optional: false,
+      },
+      {
+        id: 65,
+        quantity: "1 drop",
+        optional: true,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 233,
+    name: "Ferrari",
+    description:
+      "The Ferrari is a simple two-ingredient cocktail combining equal parts amaretto and Fernet-Branca. The sweet, nutty amaretto balances the intensely herbal, bitter Fernet, creating a surprisingly harmonious digestif. A favorite among bartenders, it is named for the red hue of its ingredients and its quick, punchy character.",
+    steps: [
+      "Add the amaretto and Fernet-Branca to a mixing glass with ice and stir briefly.",
+      "Strain into a chilled shot glass or serve over ice in a rocks glass.",
+    ],
+    ingredients: [
+      {
+        id: 44,
+        quantity: "1 oz",
+        optional: false,
+      },
+      {
+        id: 39,
+        quantity: "1 oz",
+        optional: false,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 234,
+    name: "Boilermaker",
+    description:
+      "The Boilermaker is a classic combination of a shot of whiskey served alongside a glass of beer. Dating back to the industrial era and popular among working-class drinkers, it can be sipped side by side or with the shot dropped into the beer. It remains a beloved staple of bars and pubs everywhere.",
+    steps: [
+      "Pour the whiskey (bourbon, rye, or scotch can be used) into a shot glass.",
+      "Serve alongside a glass of beer.",
+      "Sip the whiskey and chase with beer, or drop the shot into the beer and drink quickly.",
+    ],
+    ingredients: [
+      {
+        id: 35,
+        quantity: "1 1/2 oz",
+        optional: false,
+      },
+      {
+        id: 151,
+        quantity: "12 oz",
+        optional: false,
+      },
+    ],
+    editable: false,
+  },
+  {
+    id: 235,
+    name: "Irish Shot",
+    description:
+      "The Irish Shot is a layered shooter celebrating the flavors of Ireland, building coffee liqueur, Irish cream, and Irish whiskey into distinct bands. Rich, sweet, and warming, it is a festive favorite around St. Patrick's Day and a smooth, easy-drinking way to toast with friends.",
+    steps: [
+      "Pour the coffee liqueur into a shot glass.",
+      "Slowly layer the Irish cream over the back of a bar spoon.",
+      "Float the Irish whiskey on top in the same manner.",
+    ],
+    ingredients: [
+      {
+        id: 89,
+        quantity: "1/3 oz",
+        optional: false,
+      },
+      {
+        id: 92,
+        quantity: "1/3 oz",
+        optional: false,
+      },
+      {
+        id: 115,
+        quantity: "1/3 oz",
+        optional: false,
+      },
+    ],
+    editable: false,
+  },
 ];
 
 //TODO
 //
-// ALTERNATES
-//old fashioned,
+// VARIATIONS
 //*tiki,
 //negronis,
+//218  Kingston Negroni
+//219  Mezcal Negroni
+//220  Negroni Sbagliato
+//old fashioned,
+//221  Smoked Old Fashioned
+//222  Rum Old Fashioned
+//223  Oaxaca Old Fashioned
+//224  Wisconsin Old Fashioned
 //margaritas,
+//225  Frozen Margarita
 //russians,
+//226  Brandy Milk Punch
+//227  Bourbon Milk Punch
+//228  Mudslide
 //kirs,
+//229  Kir Imperiale
 //alexander,
+//230  Alexander The Great
+//231  Brandy Alexander
 //*navels
 //shots
+//232  Slippery Nipple
+//233  Ferrari
+//234  Boilermaker
+//235  Irish Shot
 //
 //
 // INGREDIENTS

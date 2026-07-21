@@ -437,6 +437,42 @@ export const getCocktailImage = (id) => {
       return require("src/CocktailImages/216.jpg");
     case "217":
       return require("src/CocktailImages/217.jpg");
+    case "218":
+      return require("src/CocktailImages/218.jpg");
+    case "219":
+      return require("src/CocktailImages/219.jpg");
+    case "220":
+      return require("src/CocktailImages/220.jpg");
+    case "221":
+      return require("src/CocktailImages/221.jpg");
+    case "222":
+      return require("src/CocktailImages/222.jpg");
+    case "223":
+      return require("src/CocktailImages/223.jpg");
+    case "224":
+      return require("src/CocktailImages/224.jpg");
+    case "225":
+      return require("src/CocktailImages/225.jpg");
+    case "226":
+      return require("src/CocktailImages/226.jpg");
+    case "227":
+      return require("src/CocktailImages/227.jpg");
+    case "228":
+      return require("src/CocktailImages/228.jpg");
+    case "229":
+      return require("src/CocktailImages/229.jpg");
+    case "230":
+      return require("src/CocktailImages/230.jpg");
+    case "231":
+      return require("src/CocktailImages/231.jpg");
+    case "232":
+      return require("src/CocktailImages/232.jpg");
+    case "233":
+      return require("src/CocktailImages/233.jpg");
+    case "234":
+      return require("src/CocktailImages/234.jpg");
+    case "235":
+      return require("src/CocktailImages/235.jpg");
     default:
       return undefined;
   }

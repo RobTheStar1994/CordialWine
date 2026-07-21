@@ -985,4 +985,18 @@ export const defaultIngredients = [
       "Cloves are aromatic flower buds from the clove tree, used in cooking and cocktails for their warm, spicy flavor. They are often used in mulled drinks and spiced cocktails.",
     editable: false,
   },
+  {
+    id: 150,
+    name: "Sambuca",
+    description:
+      "Sambuca is an Italian anise-flavored liqueur, colorless and sweet, traditionally served as a digestif and used in layered shots.",
+    editable: false,
+  },
+  {
+    id: 151,
+    name: "Beer",
+    description:
+      "A fermented alcoholic beverage made from malted grains, hops, water, and yeast, used in cocktails such as the Boilermaker.",
+    editable: false,
+  },
 ];
