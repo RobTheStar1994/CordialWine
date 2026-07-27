@@ -19,6 +19,22 @@ module.exports = {
     sourceType: "module",
   },
   plugins: ["react", "react-native", "unused-imports"],
+  overrides: [
+    {
+      // Le module Cellier est écrit en TypeScript; le reste de l'app reste en JS.
+      files: ["**/*.ts", "**/*.tsx"],
+      parser: "@typescript-eslint/parser",
+      plugins: ["@typescript-eslint"],
+      extends: ["plugin:@typescript-eslint/recommended"],
+      rules: {
+        "no-unused-vars": ["off"],
+        "@typescript-eslint/no-unused-vars": [
+          "warn",
+          { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+        ],
+      },
+    },
+  ],
   ignorePatterns: [
     "coverage/*",
     "*/assets/*",
