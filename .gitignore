@@ -35,3 +35,6 @@ yarn-error.*
 *.tsbuildinfo
 
 .VSCodeCounter
+# Firebase (console, non commite)
+google-services.json
+GoogleService-Info.plist
