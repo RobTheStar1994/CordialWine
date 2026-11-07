@@ -6,6 +6,8 @@ import { StyleSheet } from "react-native";
 import { theme } from "~/Constants/theme";
 import CartScreen from "~/Screens/CartScreen";
 import { createMaterialBottomTabNavigator } from "@react-navigation/material-bottom-tabs";
+// Module Cellier & Vin. Banc d'essai temporaire : remplacé par la pile Cellier en Task 13.
+import ScanEssai from "~/Cellier/Screens/ScanEssai";
 
 const Tab = createMaterialBottomTabNavigator();
 
@@ -36,6 +38,13 @@ export default function Tabs() {
         component={CartScreen}
         options={{
           tabBarIcon: ({ color }) => <Icon source="cart" size={28} color={color} />,
+        }}
+      />
+      <Tab.Screen
+        name="Cellier"
+        component={ScanEssai}
+        options={{
+          tabBarIcon: ({ color }) => <Icon source="barcode-scan" size={28} color={color} />,
         }}
       />
     </Tab.Navigator>

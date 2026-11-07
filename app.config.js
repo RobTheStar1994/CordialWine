@@ -26,6 +26,14 @@ module.exports = {
       },
     ],
     "expo-web-browser",
+    [
+      "expo-camera",
+      {
+        cameraPermission: "Cordial utilise la caméra pour scanner le code-barres des bouteilles.",
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
   ],
   ios: {
     supportsTablet: true,
