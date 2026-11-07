@@ -1,0 +1,48 @@
+import { File, Paths } from "expo-file-system";
+
+import { fetchTexte } from "../Lookup/http";
+import { chargerSeed, seedVersion, type SeedJson } from "./seed";
+
+// TODO(Robin) : confirmer où la release mensuelle de la seed est publiée.
+// Le workflow CRON vit dans le dépôt parent (`Cordial + Wine`, scripts/ + data/),
+// mais celui-ci n'a pas encore de remote GitHub — seul le fork en a un.
+const RELEASES = "https://api.github.com/repos/RobTheStar1994/CordialWine/releases/latest";
+
+const fichierSeed = () => new File(Paths.document, "seed_vins.json");
+
+/** Dates ISO : l'ordre lexicographique est l'ordre chronologique. */
+export function versionPlusRecente(candidate: string, actuelle: string): boolean {
+  return !!candidate && candidate > actuelle;
+}
+
+/** À appeler au démarrage : charge la seed téléchargée si elle est plus récente. */
+export async function chargerSeedLocale(): Promise<void> {
+  try {
+    const f = fichierSeed();
+    if (!f.exists) return;
+    const json: SeedJson = JSON.parse(await f.text());
+    if (versionPlusRecente(json.version, seedVersion())) chargerSeed(json);
+  } catch {
+    /* seed embarquée conservée */
+  }
+}
+
+/** Vérifie la release GitHub et télécharge une seed plus récente. Jamais bloquant. */
+export async function verifierMiseAJourSeed(urlReleases = RELEASES): Promise<boolean> {
+  const texte = await fetchTexte(urlReleases, 5000);
+  if (!texte) return false;
+  try {
+    const release = JSON.parse(texte);
+    const asset = (release.assets ?? []).find((a: any) => a.name === "vins.json");
+    if (!asset) return false;
+    const contenu = await fetchTexte(asset.browser_download_url, 30000);
+    if (!contenu) return false;
+    const json: SeedJson = JSON.parse(contenu);
+    if (!versionPlusRecente(json.version, seedVersion())) return false;
+    fichierSeed().write(contenu);
+    chargerSeed(json);
+    return true;
+  } catch {
+    return false;
+  }
+}

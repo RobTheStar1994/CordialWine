@@ -13,6 +13,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, T
 import { CameraView, useCameraPermissions } from "expo-camera";
 
 import { chargerSeed, seedVersion } from "~/Cellier/Data/seed";
+import { chargerSeedLocale } from "~/Cellier/Data/seedUpdate";
 import { lookupParCup } from "~/Cellier/Lookup/chain";
 import { normalizeCup } from "~/Cellier/Models/cup";
 import type { FicheVin } from "~/Cellier/Models/types";
@@ -50,6 +51,9 @@ export default function ScanEssai() {
   useEffect(() => {
     chargerSeed();
     setVersion(seedVersion());
+    // Si une seed plus récente a déjà été téléchargée, elle remplace l'embarquée.
+    // (Le téléchargement lui-même, verifierMiseAJourSeed, attend qu'une release existe.)
+    chargerSeedLocale().then(() => setVersion(seedVersion()));
   }, []);
 
   const chercher = async (codeBrut: string) => {
