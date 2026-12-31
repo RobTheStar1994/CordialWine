@@ -14,7 +14,7 @@ try {
 module.exports = {
   name: "Cordial Wine",
   slug: "cordial-wine",
-  version: "1.3.0",
+  version: "1.3.1",
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
@@ -33,7 +33,9 @@ module.exports = {
     [
       "expo-image-picker",
       {
-        cameraPermission: false,
+        // No `cameraPermission: false` here: on Android that does not just skip the
+        // permission, it strips android.permission.CAMERA from the whole app, and
+        // the barcode scanner (expo-camera, below) then can never get the camera.
         photosPermission: false,
         microphonePermission: false,
       },
@@ -53,7 +55,7 @@ module.exports = {
     bundleIdentifier: "com.philemonbelanger.cordialCocktailapp",
   },
   android: {
-    versionCode: 19,
+    versionCode: 20,
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: "#011327",
