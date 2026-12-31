@@ -59,8 +59,10 @@ Or, with no command line: open `firestore.rules`, copy all of it, and paste it i
 npx expo start -c
 ```
 
-(`-c` because the config file is read when the bundler starts.) It runs in Expo Go;
-no custom build is needed.
+(`-c` because the config file is read when the bundler starts.) Press `w` to try it
+in a browser. On a phone, the Expo Go app from the store only runs projects on the
+newest Expo SDK, and this project is on SDK 54: install the app with an EAS build
+instead (`eas build -p android --profile preview` produces an installable APK).
 
 1. Phone 1: **Cellar** tab → the small cloud icon next to the bottle count →
    **Create a Family Cellar**. An 8-character invite code appears.
@@ -91,9 +93,10 @@ the bottles under it.
 
 ## Not done yet
 
-- **Real phones.** Everything above was verified with two simulated phones against
-  the Firebase emulator, both at the data level and through the app's screens in a
-  browser. It has not run on an actual phone or against a real Firebase project.
+- **Real phones.** The sync was verified with two simulated phones: against the
+  Firebase emulator (data level, and through the app's screens in a browser), and
+  on 2026-12-31 against the real `cordial-wine` project (sign-in, rules, create,
+  join, sync both ways, conflict, leave). It has not yet run on an actual phone.
 - **Standalone builds (EAS).** `firebase.config.json` is not committed, so a cloud
   build would not include it; it has to be supplied to the build (an EAS file
   secret, or an `.easignore` that does not exclude it). Separately, `app.config.js`

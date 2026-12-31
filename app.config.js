@@ -1,10 +1,14 @@
-// Family sync (src/Cellier/Sync) is optional: it turns on when this file exists.
-// It is not committed — see docs/family-sync-setup.md.
+// Family sync (src/Cellier/Sync) is optional: it turns on when a Firebase config is
+// available. Locally that is firebase.config.json (not committed); on EAS Build,
+// where uncommitted files do not exist, it is the FIREBASE_CONFIG environment
+// variable holding the same JSON. See docs/family-sync-setup.md.
 let firebase = null;
 try {
-  firebase = require("./firebase.config.json");
+  firebase = process.env.FIREBASE_CONFIG
+    ? JSON.parse(process.env.FIREBASE_CONFIG)
+    : require("./firebase.config.json");
 } catch (_e) {
-  // no Firebase project configured on this machine: the cellar stays on-device
+  // no Firebase project configured here: the cellar stays on-device
 }
 
 module.exports = {
@@ -54,7 +58,9 @@ module.exports = {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: "#011327",
     },
-    package: "com.philemonbelanger.cordialCocktailapp",
+    // Own identifier for this fork: a build signed with our key cannot replace the
+    // Play Store Cordial (signed by its author), so it installs next to it instead.
+    package: "io.github.robthestar1994.cordialwine",
   },
   web: {
     favicon: "./assets/favicon.png",
