@@ -26,12 +26,13 @@ export const aujourdhui = () => {
 };
 
 /**
- * Deux scans du même produit doivent retomber sur le même vin : l'identité vient du
- * CUP, sinon du code SAQ. Une saisie manuelle sans code reçoit un identifiant neuf.
+ * Deux scans du même produit doivent retomber sur le même vin. L'identité vient du
+ * code SAQ quand il existe : un produit change de CUP au fil des ans, pas de code SAQ.
+ * Sinon du CUP; une saisie manuelle sans aucun code reçoit un identifiant neuf.
  */
 export function vinIdPour(fiche: FicheVin): string {
-  if (fiche.cup) return `cup-${normalizeCup(fiche.cup)}`;
   if (fiche.codeSaq) return `saq-${fiche.codeSaq}`;
+  if (fiche.cup) return `cup-${normalizeCup(fiche.cup)}`;
   return `vin-${nouvelId()}`;
 }
 

@@ -19,7 +19,10 @@ export function chargerSeed(json: SeedJson = require("../../../assets/seed/vins.
   parCup = new Map();
   tous = [];
   for (const v of json.vins) {
-    if (v.cup) parCup.set(normalizeCup(v.cup), v);
+    // les anciens CUP aussi : une vieille bouteille porte souvent un code que la SAQ a remplacé
+    for (const cup of [v.cup, ...(v.cups ?? [])]) {
+      if (cup) parCup.set(normalizeCup(cup), v);
+    }
     tous.push({ vin: v, nomNorm: sansAccents(v.nom) });
   }
 }

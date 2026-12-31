@@ -11,7 +11,12 @@ beforeEach(() =>
   chargerSeed({
     version: "2026-07-07",
     vins: [
-      vin({ cup: "3536650591003", codeSaq: "290296", nom: "E. Guigal Côtes du Rhône" }),
+      vin({
+        cup: "3536650591003",
+        cups: ["3536650591003", "3536650000192"],
+        codeSaq: "290296",
+        nom: "E. Guigal Côtes du Rhône",
+      }),
       vin({ cup: "631470000131", codeSaq: "363457", nom: "Famille Perrin Côtes du Rhône Réserve" }),
     ],
   }));
@@ -20,6 +25,7 @@ test("findByCup accepte les formats scannés et GTIN-14", () => {
   expect(seedFindByCup("3536650591003")?.codeSaq).toBe("290296");
   expect(seedFindByCup("03536650591003")?.codeSaq).toBe("290296");
   expect(seedFindByCup("0631470000131")?.codeSaq).toBe("363457");
+  expect(seedFindByCup("03536650000192")?.codeSaq).toBe("290296"); // ancien CUP du même produit
   expect(seedFindByCup("9999999999999")).toBeNull();
 });
 

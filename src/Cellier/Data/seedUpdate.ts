@@ -3,9 +3,8 @@ import { File, Paths } from "expo-file-system";
 import { fetchTexte } from "../Lookup/http";
 import { chargerSeed, seedVersion, type SeedJson } from "./seed";
 
-// TODO(Robin) : confirmer où la release mensuelle de la seed est publiée.
-// Le workflow CRON vit dans le dépôt parent (`Cordial + Wine`, scripts/ + data/),
-// mais celui-ci n'a pas encore de remote GitHub — seul le fork en a un.
+// La seed mensuelle est publiée en release de ce dépôt par
+// .github/workflows/seed-update.yml (récolte : scripts/harvest_seed.ts).
 const RELEASES = "https://api.github.com/repos/RobTheStar1994/CordialWine/releases/latest";
 
 const fichierSeed = () => new File(Paths.document, "seed_vins.json");
@@ -45,4 +44,18 @@ export async function verifierMiseAJourSeed(urlReleases = RELEASES): Promise<boo
   } catch {
     return false;
   }
+}
+
+let preparee = false;
+
+/**
+ * À appeler avant la première recherche : seed embarquée, puis celle déjà
+ * téléchargée si elle est plus récente, puis — une fois par session, en
+ * arrière-plan — vérification d'une nouvelle release. Rien ici ne bloque ni n'échoue.
+ */
+export function preparerSeed(): void {
+  if (!seedVersion()) chargerSeed();
+  if (preparee) return;
+  preparee = true;
+  chargerSeedLocale().then(() => verifierMiseAJourSeed());
 }

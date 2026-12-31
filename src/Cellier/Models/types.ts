@@ -2,7 +2,9 @@ export type SourceFiche = "seed" | "off" | "saq" | "web" | "manuel";
 
 /** Fiche produit d'un vin, telle que renvoyée par la chaîne de lookup. */
 export interface FicheVin {
-  cup: string | null; // CUP normalisé; null pour une saisie manuelle sans code
+  cup: string | null; // CUP normalisé le plus récent; null pour une saisie manuelle sans code
+  /** Tous les CUP connus du produit, du plus récent au plus ancien (la SAQ garde l'historique). */
+  cups?: string[];
   codeSaq: string | null;
   nom: string;
   millesimeFiche: number | null; // millésime affiché par la source (indicatif seulement)

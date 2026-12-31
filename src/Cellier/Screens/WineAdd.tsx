@@ -9,11 +9,10 @@ import { theme } from "~/Constants/theme";
 
 import BottleCard from "../Components/BottleCard";
 import WineCard from "../Components/WineCard";
-import { chargerSeed, seedVersion } from "../Data/seed";
-import { chargerSeedLocale } from "../Data/seedUpdate";
+import { preparerSeed } from "../Data/seedUpdate";
 import type { LigneCave } from "../Logic/cave";
 import { lookupParCup, rechercherParNom } from "../Lookup/chain";
-import { normalizeCup } from "../Models/cup";
+import { normalizeCup, porteLeCup } from "../Models/cup";
 import { ficheDe, ficheVide } from "../Models/fiche";
 import type { FicheVin } from "../Models/types";
 import { addSouhaits } from "../Reducers/cellierActions";
@@ -46,11 +45,7 @@ const WineAdd = ({ navigation, route }: any) => {
     navigation.setOptions({ title: mode === "wish" ? "Add to Wishlist" : "Add Wine" });
   }, [mode]);
 
-  useEffect(() => {
-    if (!seedVersion()) chargerSeed();
-    // une seed plus récente déjà téléchargée remplace l'embarquée
-    chargerSeedLocale();
-  }, []);
+  useEffect(preparerSeed, []);
 
   const finish = (fiche: FicheVin) => {
     if (mode === "wish") {
@@ -94,7 +89,7 @@ const WineAdd = ({ navigation, route }: any) => {
     setUnknownCode("");
     try {
       // Déjà au cellier : aucun réseau requis, et on évite un doublon involontaire.
-      const lots = lignes.filter((l) => l.vin.cup && normalizeCup(l.vin.cup) === cup);
+      const lots = lignes.filter((l) => porteLeCup(l.vin, cup));
       if (lots.length && mode === "cellar") {
         setOwned(lots);
         setEtat("idle");

@@ -10,9 +10,11 @@ const depsVides: DepsLookup = {
 };
 
 const guigal = fiche({
+  cup: "3536650591003",
+  cups: ["3536650591003", "3536650000192"],
   codeSaq: "290296",
   nom: "E. Guigal Côtes du Rhône",
-  millesimeFiche: 2023,
+  millesimeFiche: 2025,
   pays: "France",
   prix: 24.85,
   source: "saq",
@@ -35,19 +37,25 @@ test("la seed gagne sans appel réseau", async () => {
   expect(saqSearch).not.toHaveBeenCalled();
 });
 
-test("SAQ : cherche en GTIN-14 et pose le CUP scanné sur la fiche", async () => {
+test("SAQ : cherche en GTIN-14, sans passer par Open Food Facts", async () => {
   const saqSearch = jest.fn(async () => [guigal]);
   const off = jest.fn();
   const f = await lookupParCup("3536650591003", { ...depsVides, saqSearch, off: off as any });
   expect(saqSearch).toHaveBeenCalledWith("03536650591003");
-  expect(f).toEqual({ ...guigal, cup: "3536650591003" });
+  expect(f).toEqual(guigal);
   expect(off).not.toHaveBeenCalled();
 });
 
-test("SAQ : plusieurs résultats pour un CUP ne désignent rien -> source suivante", async () => {
+test("SAQ : une vieille bouteille est reconnue par son ancien CUP", async () => {
+  const f = await lookupParCup("03536650000192", { ...depsVides, saqSearch: async () => [guigal] });
+  expect(f?.codeSaq).toBe("290296");
+});
+
+test("SAQ : un résultat qui ne porte pas le code scanné est écarté", async () => {
+  // la recherche est plein texte : un numéro peut ressortir un produit sans rapport
   const f = await lookupParCup("222", {
     ...depsVides,
-    saqSearch: async () => [guigal, fiche({ codeSaq: "1", nom: "Autre", source: "saq" })],
+    saqSearch: async () => [guigal],
     off: async () => fiche({ cup: "222", source: "off" }),
   });
   expect(f?.source).toBe("off");

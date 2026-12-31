@@ -1,8 +1,8 @@
-import { normalizeCup } from "../Models/cup";
+import { normalizeCup, porteLeCup } from "../Models/cup";
 import type { FicheVin } from "../Models/types";
 import { seedFindByCup, seedSearchByName } from "../Data/seed";
 import { lookupOff } from "./offLookup";
-import { searchSaq } from "./saqSearch";
+import { searchSaq } from "./saqCatalog";
 import { lookupWeb } from "./webLookup";
 
 export interface DepsLookup {
@@ -25,7 +25,7 @@ const DEFAUT: DepsLookup = {
 export const cupPourSaq = (cup: string) => normalizeCup(cup).padStart(14, "0");
 
 /**
- * seed -> recherche SAQ -> Open Food Facts -> web. La première réponse gagne.
+ * seed -> SAQ -> Open Food Facts -> web. La première réponse gagne.
  * La SAQ passe avant Open Food Facts : ses fiches sont plus riches et le cellier
  * est québécois; OFF sert surtout aux bouteilles achetées ailleurs.
  */
@@ -36,9 +36,9 @@ export async function lookupParCup(
   const local = deps.seedCup(cup);
   if (local) return local;
 
-  // Un CUP désigne un seul produit : plusieurs résultats = recherche plein texte hors sujet.
-  const cands = await deps.saqSearch(cupPourSaq(cup));
-  if (cands.length === 1) return { ...cands[0], cup: normalizeCup(cup) };
+  // La recherche est plein texte : on ne retient qu'un produit qui porte vraiment ce code.
+  const saq = (await deps.saqSearch(cupPourSaq(cup))).find((f) => porteLeCup(f, cup));
+  if (saq) return saq;
 
   const off = await deps.off(cup);
   if (off) return off;

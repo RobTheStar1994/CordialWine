@@ -58,10 +58,11 @@ test("état initial : un cellier par défaut, vide", () => {
   expect(lignesCaveSelector(racine(etat))).toEqual([]);
 });
 
-test("vinIdPour : le CUP d'abord, puis le code SAQ, sinon un identifiant neuf", () => {
-  expect(vinIdPour(guigal)).toBe("cup-3536650591003");
-  expect(vinIdPour({ ...guigal, cup: "03536650591003" })).toBe("cup-3536650591003");
-  expect(vinIdPour({ ...guigal, cup: null })).toBe("saq-290296");
+test("vinIdPour : le code SAQ d'abord, puis le CUP, sinon un identifiant neuf", () => {
+  expect(vinIdPour(guigal)).toBe("saq-290296");
+  // le même produit scanné par son ancien code-barres reste le même vin
+  expect(vinIdPour({ ...guigal, cup: "3536650000192" })).toBe("saq-290296");
+  expect(vinIdPour({ ...guigal, codeSaq: null, cup: "03536650591003" })).toBe("cup-3536650591003");
   const maison = ficheVide({ nom: "Vin du beau-frère" });
   expect(vinIdPour(maison)).not.toBe(vinIdPour(maison));
 });
