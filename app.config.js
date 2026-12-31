@@ -71,7 +71,15 @@ module.exports = {
     },
     firebase,
   },
+  // Over-the-air updates: JavaScript-only changes reach installed apps without a new
+  // APK (`npm run update`). The app checks when it starts and applies the update the
+  // next time it is opened. An update only goes to builds with the same runtime
+  // version, which follows `version` above: bump it (and rebuild) whenever a native
+  // library or anything else in this file changes.
   updates: {
-    enabled: false,
+    url: "https://u.expo.dev/ac386e0d-2576-4abc-81e1-ff61f231174b",
+  },
+  runtimeVersion: {
+    policy: "appVersion",
   },
 };
