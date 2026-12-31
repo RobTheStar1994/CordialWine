@@ -12,8 +12,8 @@ try {
 }
 
 module.exports = {
-  name: "Cordial",
-  slug: "cordial-cocktail-recipes-app",
+  name: "Cordial Wine",
+  slug: "cordial-wine",
   version: "1.3.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
@@ -67,12 +67,11 @@ module.exports = {
   },
   extra: {
     eas: {
-      projectId: "18487ce7-0cdf-4d98-8185-c6f0be8196e3",
+      projectId: "ac386e0d-2576-4abc-81e1-ff61f231174b",
     },
     firebase,
   },
   updates: {
     enabled: false,
   },
-  owner: "philemon.belanger",
 };
