@@ -21,5 +21,43 @@ export const PAGE_GUIGAL = `
 </ul>
 </body></html>`;
 
+// Structure observée le 31 décembre 2026 : la liste d'attributs `data-th` a disparu
+// du HTML servi. Il reste le <title> (avec millésime) et un bloc JSON-LD `Product`.
+const ld = (objet: object) => `<script type="application/ld+json">${JSON.stringify(objet)}</script>`;
+
+export const PAGE_GUIGAL_2026 = `
+<html><head>
+<title>E. Guigal Côtes du Rhône 2023 | Fiche produit | SAQ.COM</title>
+<meta property="og:image" content="https://www.saq.com/media/catalog/product/2/9/290296-1_1580593514.png?optimize=high&fit=bounds&height=265&width=265"/>
+${ld({ "@context": "https://schema.org", "@type": "WebSite", url: "https://www.saq.com/", name: "SAQ" })}
+${ld({
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: "E. Guigal Côtes du Rhône",
+  description:
+    "Vin blanc. Format : 750 ml. Origine : Vallée du Rhône. France. Cépage : Autre (s) cépage (s), Marsanne, Roussanne, Viognier. Producteur : E. Guigal. Pastille de goût : Aromatique et rond",
+  image:
+    "https://www.saq.com/media/catalog/product/2/9/290296-1_1580593514.png?optimize=high&fit=bounds&height=&width=&canvas=:&format=jpeg",
+  offers: { "@type": "https://schema.org/Offer", price: 24.85, priceCurrency: "CAD" },
+  sku: "290296",
+  category: "Vin blanc",
+})}
+</head><body></body></html>`;
+
+// Pays seul, ni cépage ni pastille, producteur en dernier, entité HTML dans la
+// description (vu en vrai : « Ch&acirc;teau Ksara »), prix en chaîne.
+export const PAGE_KSARA_2026 = `
+<html><head>
+<title>Château Ksara Réserve du Couvent | Fiche produit | SAQ.COM</title>
+${ld({
+  "@type": "Product",
+  name: "Château Ksara Réserve du Couvent",
+  description: "Vin rouge. Format : 750 ml. Origine : Liban. Producteur : Ch&acirc;teau Ksara.",
+  offers: { price: "21.50" },
+  sku: "443721",
+  category: "Vin",
+})}
+</head><body></body></html>`;
+
 export const PAGE_INTROUVABLE = `
 <html><head><title>Page non trouvée | SAQ.COM</title></head><body></body></html>`;

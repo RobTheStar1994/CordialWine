@@ -1,50 +1,91 @@
-import { lookupParCup, lookupParNom, type DepsLookup } from "../chain";
-import type { FicheVin } from "../../Models/types";
-
-const fiche = (over: Partial<FicheVin>): FicheVin => ({
-  cup: null, codeSaq: null, nom: "X", millesimeFiche: null, pays: null, region: null,
-  appellation: null, cepages: null, alcool: null, tauxSucre: null, couleur: null,
-  format: null, particularite: null, prix: null, photoUrl: null, source: "seed", ...over,
-});
+import { cupPourSaq, lookupParCup, rechercherParNom, type DepsLookup } from "../chain";
+import { ficheVide as fiche } from "../../Models/fiche";
 
 const depsVides: DepsLookup = {
   seedCup: () => null,
   seedNom: () => [],
   off: async () => null,
   saqSearch: async () => [],
-  saqFiche: async () => null,
   web: async () => null,
 };
 
+const guigal = fiche({
+  codeSaq: "290296",
+  nom: "E. Guigal Côtes du Rhône",
+  millesimeFiche: 2023,
+  pays: "France",
+  prix: 24.85,
+  source: "saq",
+});
+
+test("cupPourSaq : GTIN-14, quelle que soit la forme scannée", () => {
+  expect(cupPourSaq("3536650591003")).toBe("03536650591003"); // EAN-13
+  expect(cupPourSaq("631470000131")).toBe("00631470000131"); // UPC-A
+  expect(cupPourSaq("03536650591003")).toBe("03536650591003");
+});
+
 test("la seed gagne sans appel réseau", async () => {
-  const off = jest.fn();
+  const saqSearch = jest.fn();
   const f = await lookupParCup("111", {
-    ...depsVides, seedCup: () => fiche({ cup: "111", source: "seed" }), off: off as any,
+    ...depsVides,
+    seedCup: () => fiche({ cup: "111", source: "seed" }),
+    saqSearch: saqSearch as any,
   });
   expect(f?.source).toBe("seed");
+  expect(saqSearch).not.toHaveBeenCalled();
+});
+
+test("SAQ : cherche en GTIN-14 et pose le CUP scanné sur la fiche", async () => {
+  const saqSearch = jest.fn(async () => [guigal]);
+  const off = jest.fn();
+  const f = await lookupParCup("3536650591003", { ...depsVides, saqSearch, off: off as any });
+  expect(saqSearch).toHaveBeenCalledWith("03536650591003");
+  expect(f).toEqual({ ...guigal, cup: "3536650591003" });
   expect(off).not.toHaveBeenCalled();
 });
 
-test("cascade jusqu au web quand tout échoue avant", async () => {
+test("SAQ : plusieurs résultats pour un CUP ne désignent rien -> source suivante", async () => {
   const f = await lookupParCup("222", {
-    ...depsVides, web: async () => fiche({ cup: "222", source: "web" }),
+    ...depsVides,
+    saqSearch: async () => [guigal, fiche({ codeSaq: "1", nom: "Autre", source: "saq" })],
+    off: async () => fiche({ cup: "222", source: "off" }),
   });
-  expect(f?.source).toBe("web");
+  expect(f?.source).toBe("off");
+});
+
+test("cascade vers Open Food Facts puis le web", async () => {
+  const parOff = await lookupParCup("222", {
+    ...depsVides,
+    off: async () => fiche({ cup: "222", source: "off" }),
+  });
+  expect(parOff?.source).toBe("off");
+  const parWeb = await lookupParCup("222", {
+    ...depsVides,
+    web: async () => fiche({ cup: "222", source: "web" }),
+  });
+  expect(parWeb?.source).toBe("web");
 });
 
 test("tout échoue -> null", async () => {
   expect(await lookupParCup("333", depsVides)).toBeNull();
 });
 
-test("lookupParNom déduplique seed et SAQ par codeSaq", async () => {
-  const fs = await lookupParNom("mongrana", {
+test("rechercherParNom : seed d'abord, puis SAQ sans les doublons", async () => {
+  const fs = await rechercherParNom("mongrana", {
     ...depsVides,
-    seedNom: () => [fiche({ codeSaq: "15340673", nom: "Mongrana Rosso" })],
+    seedNom: () => [fiche({ codeSaq: "15340673", nom: "Mongrana Rosso", source: "seed" })],
     saqSearch: async () => [
-      { nom: "Mongrana Rosso 2022", codeSaq: "15340673" },
-      { nom: "Mongrana Bianco 2022", codeSaq: "15340745" },
+      fiche({ codeSaq: "15340673", nom: "Querciabella Mongrana Rosso", source: "saq" }),
+      fiche({ codeSaq: "15340745", nom: "Querciabella Mongrana Toscana Bianco", source: "saq" }),
     ],
-    saqFiche: async (code) => fiche({ codeSaq: code, nom: `SAQ ${code}`, source: "saq" }),
   });
-  expect(fs.map((f) => f.codeSaq).sort()).toEqual(["15340673", "15340745"]);
+  expect(fs.map((f) => [f.codeSaq, f.source])).toEqual([
+    ["15340673", "seed"],
+    ["15340745", "saq"],
+  ]);
+});
+
+test("rechercherParNom : hors ligne, la seed seule répond", async () => {
+  const fs = await rechercherParNom("guigal", { ...depsVides, seedNom: () => [guigal] });
+  expect(fs).toEqual([guigal]);
 });

@@ -1,6 +1,6 @@
 export type SourceFiche = "seed" | "off" | "saq" | "web" | "manuel";
 
-/** Fiche produit d'un vin. Créée au premier scan, immuable en pratique. */
+/** Fiche produit d'un vin, telle que renvoyée par la chaîne de lookup. */
 export interface FicheVin {
   cup: string | null; // CUP normalisé; null pour une saisie manuelle sans code
   codeSaq: string | null;
@@ -20,34 +20,57 @@ export interface FicheVin {
   source: SourceFiche;
 }
 
-/** Une entrée de cave. Le millésime vit ici, jamais sur la FicheVin. */
-export interface Bouteille {
+/**
+ * Porté par tout enregistrement du cellier. Rien ne s'en sert encore : c'est ce qui
+ * permettra de greffer une synchronisation familiale (dernière écriture gagne) sans
+ * migrer les données — d'où aussi la suppression logique plutôt que physique.
+ */
+export interface Suivi {
+  majLe: number; // Date.now() de la dernière modification
+  supprime?: boolean;
+}
+
+/** Un cellier nommé (« Sous-sol », « Chalet »…). */
+export interface Cave extends Suivi {
+  id: string;
+  nom: string;
+}
+
+/** Un vin connu du cellier : la fiche, plus une identité stable. */
+export interface Vin extends FicheVin, Suivi {
+  id: string;
+}
+
+/** Un lot de bouteilles identiques. Le millésime vit ici, jamais sur la fiche. */
+export interface Bouteille extends Suivi {
   id: string;
   vinId: string;
+  caveId: string;
   millesime: number | null;
   quantite: number;
-  emplacement: string;
+  emplacement: string; // texte libre : tablette, casier…
   dateAchat: string | null; // ISO yyyy-mm-dd
-  prixPaye: number | null;
+  prixPaye: number | null; // par bouteille
   boireDe: number | null; // année de début de la fenêtre de consommation
   boireA: number | null; // année de fin
   statut: "enCave" | "bue";
   notes: string;
 }
 
-export interface Degustation {
+/** Une bouteille bue. Nom et millésime sont copiés : l'historique survit au lot. */
+export interface Degustation extends Suivi {
   id: string;
   bouteilleId: string;
-  date: string; // ISO
-  auteurUid: string;
+  nomVin: string;
+  millesime: number | null;
+  date: string; // ISO yyyy-mm-dd
   note: number | null; // sur 5
   commentaire: string;
-  accompagnement: string;
 }
 
-export interface Souhait {
+/** Un vin à acheter. `fiche` est null tant que le nom n'a pas été associé à un produit. */
+export interface Souhait extends Suivi {
   id: string;
-  nomRecherche: string;
-  vinId: string | null;
-  statut: "aResoudre" | "resolu" | "achete";
+  nom: string;
+  fiche: FicheVin | null;
 }
