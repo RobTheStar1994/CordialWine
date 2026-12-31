@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Dimensions, Image, ScrollView, StyleSheet, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
-import { Chip, Divider, FAB, IconButton, Portal, Snackbar, Text } from "react-native-paper";
+import { Button, Chip, Divider, FAB, IconButton, Portal, Snackbar, Text } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 
@@ -9,6 +9,10 @@ import { theme } from "~/Constants/theme";
 
 import { DrinkDialog } from "../Components/DrinkDialog";
 import TastingCard from "../Components/TastingCard";
+import { SITE_BACCHUS } from "../Data/bacchus";
+import { seedAvis } from "../Data/seed";
+import { preparerSeed } from "../Data/seedUpdate";
+import { fenetreSuggeree, libelleAvis } from "../Logic/avis";
 import { statutApogee } from "../Logic/cave";
 import { zoneDuLot } from "../Logic/plan";
 import { adjustQuantite, deleteDegustation } from "../Reducers/cellierActions";
@@ -41,6 +45,8 @@ const BottleDetails = ({ navigation, route }: any) => {
   );
   const [isDrinkVisible, setDrinkVisible] = useState(false);
   const [snackbar, setSnackbar] = useState("");
+  // la seed porte les avis des Fidèles de Bacchus; chargée avant le premier rendu utile
+  useState(() => preparerSeed());
 
   useEffect(() => {
     navigation.setOptions({
@@ -61,6 +67,8 @@ const BottleDetails = ({ navigation, route }: any) => {
   if (!ligne) return null;
 
   const { vin } = ligne;
+  const avis = seedAvis(vin.codeSaq);
+  const fenetreBacchus = fenetreSuggeree(avis, ligne.millesime);
   const apogee = statutApogee(ligne, new Date().getFullYear());
   const zone = zoneDuLot(ligne);
 
@@ -112,7 +120,22 @@ const BottleDetails = ({ navigation, route }: any) => {
           <Row label="Format" value={vin.format} />
           <Row label="SAQ price" value={vin.prix != null ? formatPrix(vin.prix) : null} />
           <Row label="SAQ code" value={vin.codeSaq} />
+          <Row label="Fidèles de Bacchus" value={libelleAvis(avis)} />
+          <Row
+            label="Their window"
+            value={fenetreBacchus ? `${fenetreBacchus.boireDe} – ${fenetreBacchus.boireA}` : null}
+          />
         </View>
+        {avis && (
+          <Button
+            icon="open-in-new"
+            mode="text"
+            onPress={() => WebBrowser.openBrowserAsync(SITE_BACCHUS + avis.page)}
+            style={styles.reviewButton}
+          >
+            Read the Review
+          </Button>
+        )}
         <Divider />
         <View style={styles.subContainer}>
           <Text style={styles.subtitles} variant="headlineMedium">
@@ -234,6 +257,12 @@ const styles = StyleSheet.create({
   },
   subtitles: {
     marginLeft: 5,
+  },
+  reviewButton: {
+    alignSelf: "flex-end",
+    marginRight: 8,
+    marginTop: -8,
+    marginBottom: 4,
   },
   line: {
     flexDirection: "row",

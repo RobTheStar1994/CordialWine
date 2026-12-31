@@ -18,6 +18,9 @@ import { ConfirmationDialog } from "~/Components/ConfirmationDialog";
 import { theme } from "~/Constants/theme";
 import { useModalToggler } from "../Utils/useModalToggler";
 
+import { seedAvis } from "../Data/seed";
+import { preparerSeed } from "../Data/seedUpdate";
+import { fenetreSuggeree } from "../Logic/avis";
 import { ficheDe, ficheVide } from "../Models/fiche";
 import type { FicheVin } from "../Models/types";
 import {
@@ -89,6 +92,33 @@ const BottleEdit = ({ navigation, route }: any) => {
   const [boireDe, setBoireDe] = useState(texte(ligne?.boireDe));
   const [boireA, setBoireA] = useState(texte(ligne?.boireA));
   const [notes, setNotes] = useState(ligne?.notes ?? "");
+
+  // La fenêtre que proposent les Fidèles de Bacchus pour ce millésime, s'ils ont
+  // recommandé le vin. Un millésime en cours de frappe ne propose rien.
+  const [avis] = useState(() => {
+    preparerSeed();
+    return seedAvis(base.codeSaq);
+  });
+  const anneeLot = annee(millesime);
+  const suggestion = Number.isNaN(anneeLot) ? null : fenetreSuggeree(avis, anneeLot);
+  const suggestionDe = texte(suggestion?.boireDe);
+  const suggestionA = texte(suggestion?.boireA);
+  const suggestionAppliquee = !!suggestion && boireDe === suggestionDe && boireA === suggestionA;
+  // À la création, la proposition remplit les champs tant qu'on n'y a pas touché :
+  // changer le millésime la fait suivre, une saisie à la main la fige.
+  const [rempliAuto, setRempliAuto] = useState<string | null>(null);
+  useEffect(() => {
+    if (!create || !suggestion) return;
+    const intact = (!boireDe && !boireA) || `${boireDe}-${boireA}` === rempliAuto;
+    if (!intact) return;
+    setBoireDe(suggestionDe);
+    setBoireA(suggestionA);
+    setRempliAuto(`${suggestionDe}-${suggestionA}`);
+  }, [suggestionDe, suggestionA]);
+  const applySuggestion = () => {
+    setBoireDe(suggestionDe);
+    setBoireA(suggestionA);
+  };
 
   const [showDropDown, setShowDropDown] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -344,6 +374,16 @@ const BottleEdit = ({ navigation, route }: any) => {
           />
         </View>
         {!!shown(errors.fenetre) && <HelperText type="error">{shown(errors.fenetre)}</HelperText>}
+        {suggestionAppliquee && (
+          <HelperText type="info" style={styles.suggestion}>
+            Window suggested by Les Fidèles de Bacchus.
+          </HelperText>
+        )}
+        {!!suggestion && !suggestionAppliquee && (
+          <Button icon="lightbulb-outline" mode="text" onPress={applySuggestion} style={styles.suggestion}>
+            Use Fidèles de Bacchus: {suggestionDe} – {suggestionA}
+          </Button>
+        )}
         <TextInput
           label="Notes"
           value={notes}
@@ -426,6 +466,11 @@ const styles = StyleSheet.create({
   },
   buttonStyle: {
     margin: 10,
+  },
+  suggestion: {
+    alignSelf: "flex-start",
+    marginTop: -6,
+    marginBottom: 6,
   },
   footer: {
     height: 150,

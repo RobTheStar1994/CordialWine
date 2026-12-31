@@ -1,4 +1,4 @@
-import type { Bouteille, Cave, Vin } from "../Models/types";
+import type { Bouteille, Cave, Souhait, Vin } from "../Models/types";
 
 export type StatutApogee = "garder" | "pret" | "urgent" | "passe";
 
@@ -14,12 +14,95 @@ export function statutApogee(
   return "pret";
 }
 
-/** Découpe un texte collé (backlog Notion, notes) en noms de vins propres. */
-export function parseListeSouhaits(texte: string): string[] {
-  return texte
-    .split("\n")
-    .map((l) => l.replace(/^[\s#*•-]+/, "").trim())
+/** Une ligne d'une liste collée : le vin, ce qu'on en disait, et son code SAQ s'il y figurait. */
+export interface EntreeListe {
+  nom: string;
+  note: string;
+  codeSaq: string | null;
+}
+
+const ENTETE_DE_TABLEAU = /^(vins?|wines?|nom|name)$/i;
+const estLigneDeTableau = (ligne: string) => ligne.includes("|") || ligne.includes("\t");
+
+/** Retire le balisage Markdown d'une cellule : gras, code, lien réduit à son texte. */
+const sansMarkdown = (cellule: string) =>
+  cellule
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\*\*|`/g, "")
+    .trim();
+
+const MOTIFS_CODE_SAQ = [
+  /https?:\/\/(?:www\.)?saq\.com\/\S*?\/(\d{5,8})\b\S*/i,
+  /\bSAQ\s*[:#]?\s*(\d{5,8})\b/i,
+  /^(\d{6,8})$/,
+];
+
+/**
+ * Sépare un code SAQ (« SAQ 12345678 », lien saq.com, ou cellule de 6 à 8 chiffres) du
+ * reste. Le code se lit avant de retirer le Markdown : il est souvent dans l'adresse
+ * d'un lien, que le nettoyage fait disparaître.
+ */
+function extraireCodeSaq(cellule: string): { reste: string; code: string | null } {
+  const motif = MOTIFS_CODE_SAQ.find((m) => m.test(cellule.trim()));
+  const code = motif ? cellule.trim().match(motif)![1].replace(/^0+/, "") : null;
+  const reste = MOTIFS_CODE_SAQ.reduce((texte, m) => texte.replace(m, "").trim(), sansMarkdown(cellule));
+  return { reste, code };
+}
+
+/**
+ * Découpe un texte collé en vins à acheter. Deux formes :
+ *  - une liste simple, un vin par ligne (puces et dièses retirés);
+ *  - un tableau — copié de Notion ou d'un tableur, en Markdown (« | ») ou en
+ *    tabulations : la première colonne est le vin, les suivantes deviennent sa note.
+ *    Dès qu'il y a un tableau, le texte autour (titres, paragraphes) est ignoré.
+ */
+export function parseListeSouhaits(texte: string): EntreeListe[] {
+  const lignes = texte
+    .split(/\r?\n/)
+    .map((l) => l.trim())
     .filter(Boolean);
+  const tableau = lignes.some(estLigneDeTableau);
+  const entrees: EntreeListe[] = [];
+
+  for (const ligne of lignes) {
+    let cellules: string[];
+    if (!tableau) {
+      cellules = [ligne.replace(/^[\s#*•-]+/, "")];
+    } else if (!estLigneDeTableau(ligne)) {
+      continue;
+    } else {
+      cellules = ligne.includes("|") ? ligne.replace(/^\||\|$/g, "").split("|") : ligne.split("\t");
+      if (cellules.every((c) => /^[\s:-]*$/.test(c))) continue; // ligne de séparation « |---|---| »
+    }
+
+    let codeSaq: string | null = null;
+    const textes = cellules.map((cellule) => {
+      const { reste, code } = extraireCodeSaq(cellule);
+      codeSaq = codeSaq ?? code;
+      return reste;
+    });
+    const nom = textes[0] || (codeSaq ? `SAQ ${codeSaq}` : "");
+    if (!nom || (tableau && ENTETE_DE_TABLEAU.test(nom))) continue;
+    entrees.push({ nom, note: textes.slice(1).filter(Boolean).join(" · "), codeSaq });
+  }
+  return entrees;
+}
+
+/**
+ * La liste d'achats en texte, à emporter en succursale :
+ * « • Muga Reserva — SAQ 855007 — $28.95 — prêt + 5-8 ans ». Un prix à jour
+ * (`prixActuels`, par code SAQ) remplace celui mémorisé avec le souhait.
+ */
+export function texteListeSouhaits(souhaits: Souhait[], prixActuels: Record<string, number> = {}): string {
+  return souhaits
+    .map((s) => {
+      const code = s.fiche?.codeSaq ?? null;
+      const prix = (code ? prixActuels[code] : undefined) ?? s.fiche?.prix ?? null;
+      return [`• ${s.nom}`, code ? `SAQ ${code}` : "", prix != null ? `$${prix.toFixed(2)}` : "", s.note ?? ""]
+        .filter(Boolean)
+        .join(" — ");
+    })
+    .join("\n");
 }
 
 /** Un lot, avec son vin et son cellier : ce que les écrans affichent. */
@@ -37,15 +120,34 @@ export function categorieCouleur(couleur: string | null): CategorieCouleur {
   return "autre";
 }
 
+/** nom : alphabétique. boire : fin de fenêtre la plus proche. prix : le plus cher. achat : le plus récent. */
+export type TriCave = "nom" | "boire" | "prix" | "achat";
+
 export interface FiltresCave {
   recherche: string;
   caveId: string | null; // null = tous les celliers
   couleurs: CategorieCouleur[];
   aBoireSeulement: boolean;
+  tri?: TriCave; // « nom » par défaut
 }
 
-const sansAccents = (s: string) =>
+export const sansAccents = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+/** Compare deux valeurs; celles qui manquent vont à la fin, dans les deux sens. */
+function comparer<T extends number | string>(a: T | null, b: T | null, sens: 1 | -1): number {
+  if (a == null || b == null) return a == null ? (b == null ? 0 : 1) : -1;
+  return a < b ? -sens : a > b ? sens : 0;
+}
+
+const prixDuLot = (l: LigneCave) => l.prixPaye ?? l.vin.prix ?? null;
+
+const TRIS: Record<TriCave, (a: LigneCave, b: LigneCave) => number> = {
+  nom: () => 0,
+  boire: (a, b) => comparer(a.boireA, b.boireA, 1),
+  prix: (a, b) => comparer(prixDuLot(a), prixDuLot(b), -1),
+  achat: (a, b) => comparer(a.dateAchat, b.dateAchat, -1),
+};
 
 /** Dans la fenêtre de consommation, ou au-delà : à boire sans attendre. */
 export const estABoire = (b: Pick<Bouteille, "boireDe" | "boireA" | "statut">, annee: number) => {
@@ -53,7 +155,10 @@ export const estABoire = (b: Pick<Bouteille, "boireDe" | "boireA" | "statut">, a
   return statut === "pret" || statut === "urgent" || statut === "passe";
 };
 
-/** Filtre puis trie par nom et millésime. Tous les mots de la recherche doivent apparaître. */
+/**
+ * Filtre puis trie. Tous les mots de la recherche doivent apparaître. Quel que soit
+ * le tri, le nom puis le millésime départagent les égalités.
+ */
 export function filtrerLignes(lignes: LigneCave[], filtres: FiltresCave, annee: number): LigneCave[] {
   const mots = sansAccents(filtres.recherche).split(/\s+/).filter(Boolean);
   return lignes
@@ -71,6 +176,7 @@ export function filtrerLignes(lignes: LigneCave[], filtres: FiltresCave, annee: 
     })
     .sort(
       (a, b) =>
+        TRIS[filtres.tri ?? "nom"](a, b) ||
         sansAccents(a.vin.nom).localeCompare(sansAccents(b.vin.nom)) ||
         (a.millesime ?? 0) - (b.millesime ?? 0),
     );
@@ -85,4 +191,40 @@ export function resumeCave(lignes: LigneCave[]): { bouteilles: number; valeur: n
     }),
     { bouteilles: 0, valeur: 0 },
   );
+}
+
+export interface StatsCave {
+  bouteilles: number;
+  parCouleur: Record<CategorieCouleur, number>;
+  /** Du pays le plus représenté au moins représenté; `pays: null` = origine inconnue. */
+  parPays: Array<{ pays: string | null; bouteilles: number }>;
+  aBoire: number; // dans leur fenêtre, ou au-delà
+  aGarder: number; // fenêtre pas encore ouverte
+  sansFenetre: number;
+}
+
+/** Le portrait du cellier, en nombre de bouteilles (pas de lots). */
+export function statsCave(lignes: LigneCave[], annee: number): StatsCave {
+  const stats: StatsCave = {
+    bouteilles: 0,
+    parCouleur: { rouge: 0, blanc: 0, autre: 0 },
+    parPays: [],
+    aBoire: 0,
+    aGarder: 0,
+    sansFenetre: 0,
+  };
+  const pays = new Map<string | null, number>();
+  for (const l of lignes) {
+    stats.bouteilles += l.quantite;
+    stats.parCouleur[categorieCouleur(l.vin.couleur)] += l.quantite;
+    pays.set(l.vin.pays, (pays.get(l.vin.pays) ?? 0) + l.quantite);
+    const statut = statutApogee(l, annee);
+    if (statut === null) stats.sansFenetre += l.quantite;
+    else if (statut === "garder") stats.aGarder += l.quantite;
+    else stats.aBoire += l.quantite;
+  }
+  stats.parPays = [...pays]
+    .map(([nom, bouteilles]) => ({ pays: nom, bouteilles }))
+    .sort((a, b) => b.bouteilles - a.bouteilles || (a.pays ?? "~").localeCompare(b.pays ?? "~"));
+  return stats;
 }

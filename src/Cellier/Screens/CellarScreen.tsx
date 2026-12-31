@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { ScrollView, Share, StyleSheet, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import {
   Button,
@@ -24,14 +24,21 @@ import { CellarSelectorModal } from "../Components/CellarSelectorModal";
 import { DrinkDialog } from "../Components/DrinkDialog";
 import TastingCard from "../Components/TastingCard";
 import WineCard from "../Components/WineCard";
+import { preparerSeed } from "../Data/seedUpdate";
 import {
   filtrerLignes,
   parseListeSouhaits,
   resumeCave,
+  sansAccents,
+  statsCave,
+  texteListeSouhaits,
   type CategorieCouleur,
   type LigneCave,
+  type TriCave,
 } from "../Logic/cave";
 import { planDeCave } from "../Logic/plan";
+import { fichesParCodeSaq } from "../Lookup/chain";
+import { fetchFichesSaq } from "../Lookup/saqCatalog";
 import type { Souhait } from "../Models/types";
 import { addSouhaits, deleteDegustation, deleteSouhait } from "../Reducers/cellierActions";
 import { useStatutSync, useSyncFamiliale } from "../Sync/useSync";
@@ -54,16 +61,23 @@ const SYNC_ICON = {
   erreur: "cloud-alert",
 };
 
-const sansAccents = (s: string) =>
-  s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-
 const ListFooter = () => <View style={styles.listFooter} />;
+
+const StatLine = ({ label, value }: { label: string; value: string | number }) => (
+  <View style={styles.statLine}>
+    <Text variant="bodyLarge" style={styles.statLabel}>
+      {label}
+    </Text>
+    <Text variant="bodyLarge">{value}</Text>
+  </View>
+);
 
 const CellarScreen = ({ navigation }: any) => {
   const dispatch = useDispatch();
   const [vue, setVue] = useState<Vue>("cellar");
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState<string[]>(["rouge", "blanc", "autre"]);
+  const [tri, setTri] = useState<TriCave>("nom");
   const lignes = useSelector(lignesCaveSelector);
   const souhaits = useSelector(souhaitsSelector);
   const degustations = useSelector(degustationsSelector);
@@ -77,7 +91,16 @@ const CellarScreen = ({ navigation }: any) => {
   const [isFiltersVisible, hideFilters, showFilters] = useModalToggler();
   const [isCellarsVisible, hideCellars, showCellars] = useModalToggler();
   const [isPasteVisible, hidePaste, showPaste] = useModalToggler();
+  const [isStatsVisible, hideStats, showStats] = useModalToggler();
   const [pastedList, setPastedList] = useState("");
+  // La seed sert aux cotes affichées dans la liste de souhaits et aux codes SAQ collés.
+  // Chargée seulement quand cette vue s'ouvre; l'état force le rendu qui suit.
+  const [, setSeedPrete] = useState(false);
+  useEffect(() => {
+    if (vue !== "wishlist") return;
+    preparerSeed();
+    setSeedPrete(true);
+  }, [vue]);
   const [drinking, setDrinking] = useState<LigneCave | null>(null);
   // la tablette dont on consulte le contenu, dans la vue Layout
   const [shelf, setShelf] = useState<{ caveId: string; zoneId: string; numero: number } | null>(null);
@@ -92,12 +115,22 @@ const CellarScreen = ({ navigation }: any) => {
           caveId: selectedCave ? selectedCave.id : null,
           couleurs: filters.filter((f) => f !== "ready") as CategorieCouleur[],
           aBoireSeulement: filters.includes("ready"),
+          tri,
         },
         new Date().getFullYear(),
       ),
-    [lignes, searchQuery, selectedCave, filters],
+    [lignes, searchQuery, selectedCave, filters, tri],
   );
   const resume = resumeCave(bottles);
+  // Le portrait porte sur tout le cellier affiché, pas sur la recherche en cours.
+  const stats = useMemo(
+    () =>
+      statsCave(
+        lignes.filter((l) => !selectedCave || l.caveId === selectedCave.id),
+        new Date().getFullYear(),
+      ),
+    [lignes, selectedCave],
+  );
 
   const plans = useMemo(
     () => (selectedCave ? [selectedCave] : caves).map((cave) => planDeCave(cave, lignes)),
@@ -127,12 +160,39 @@ const CellarScreen = ({ navigation }: any) => {
     }
   };
 
-  const handlePasteOk = () => {
-    const noms = parseListeSouhaits(pastedList);
-    dispatch(addSouhaits(noms.map((nom) => ({ nom }))));
+  const handlePasteOk = async () => {
+    const entrees = parseListeSouhaits(pastedList);
     setPastedList("");
     hidePaste();
-    if (noms.length) setSnackbar(`Added ${noms.length} wine${noms.length > 1 ? "s" : ""} to the wishlist`);
+    if (!entrees.length) return;
+    // Une ligne qui donnait son code SAQ est associée tout de suite à son produit.
+    const codes = entrees.map((e) => e.codeSaq).filter((c): c is string => !!c);
+    const fiches = await fichesParCodeSaq(codes);
+    dispatch(
+      addSouhaits(
+        entrees.map((e) => {
+          const fiche = (e.codeSaq && fiches.get(e.codeSaq)) || null;
+          // sans nom dans la liste (code seul), celui du produit
+          return { nom: fiche && e.nom === `SAQ ${e.codeSaq}` ? fiche.nom : e.nom, note: e.note, fiche };
+        }),
+      ),
+    );
+    setSnackbar(`Added ${entrees.length} wine${entrees.length > 1 ? "s" : ""} to the wishlist`);
+  };
+
+  // La liste en texte, pour la succursale. Les prix sont rafraîchis au passage quand
+  // la SAQ répond; sinon ceux mémorisés avec les souhaits font l'affaire.
+  const handleShareWishlist = async () => {
+    const codes = wishes.map((s) => s.fiche?.codeSaq).filter((c): c is string => !!c);
+    const prix: Record<string, number> = {};
+    for (const fiche of await fetchFichesSaq(codes, 4000)) {
+      if (fiche.codeSaq && fiche.prix != null) prix[fiche.codeSaq] = fiche.prix;
+    }
+    try {
+      await Share.share({ message: `Wine wishlist\n${texteListeSouhaits(wishes, prix)}` });
+    } catch {
+      // partage annulé, ou navigateur sans partage : rien à signaler
+    }
   };
 
   const searchBarButtons = () => (
@@ -154,12 +214,21 @@ const CellarScreen = ({ navigation }: any) => {
         </>
       )}
       {vue === "wishlist" && (
-        <IconButton
-          style={styles.searchBarButton}
-          icon="clipboard-text"
-          onPress={showPaste}
-          accessibilityLabel="Paste a list"
-        />
+        <>
+          <IconButton
+            style={styles.searchBarButton}
+            icon="share-variant"
+            onPress={handleShareWishlist}
+            disabled={wishes.length === 0}
+            accessibilityLabel="Share the wishlist"
+          />
+          <IconButton
+            style={styles.searchBarButton}
+            icon="clipboard-text"
+            onPress={showPaste}
+            accessibilityLabel="Paste a list"
+          />
+        </>
       )}
     </View>
   );
@@ -198,7 +267,22 @@ const CellarScreen = ({ navigation }: any) => {
               { style: styles.button, value: "rouge", label: "Red" },
               { style: styles.button, value: "blanc", label: "White" },
               { style: styles.button, value: "autre", label: "Other" },
-              { style: styles.button, value: "ready", label: "Ready Only" },
+              // « Ready Only » ne tenait pas dans le bouton sur un téléphone
+              { style: styles.button, value: "ready", label: "Ready" },
+            ]}
+          />
+        )}
+        {vue === "cellar" && isFiltersVisible && (
+          <SegmentedButtons
+            onValueChange={(v) => setTri(v as TriCave)}
+            value={tri}
+            style={styles.group}
+            density="regular"
+            buttons={[
+              { style: styles.button, value: "nom", label: "By Name" },
+              { style: styles.button, value: "boire", label: "Drink By" },
+              { style: styles.button, value: "prix", label: "Price" },
+              { style: styles.button, value: "achat", label: "Newest" },
             ]}
           />
         )}
@@ -209,6 +293,15 @@ const CellarScreen = ({ navigation }: any) => {
               {resume.bouteilles === 1 ? "" : "s"}
               {resume.valeur > 0 ? ` · ${formatPrix(Math.round(resume.valeur))}` : ""}
             </Text>
+            <IconButton
+              icon="chart-box-outline"
+              size={20}
+              style={styles.syncButton}
+              iconColor={theme.colors.secondary}
+              onPress={showStats}
+              disabled={stats.bouteilles === 0}
+              accessibilityLabel="Cellar stats"
+            />
             <IconButton
               icon={foyerId ? SYNC_ICON[statutSync.etat] : "cloud-off-outline"}
               size={20}
@@ -307,6 +400,7 @@ const CellarScreen = ({ navigation }: any) => {
               <WineCard
                 fiche={item.fiche}
                 title={item.nom}
+                note={item.note}
                 onCardPress={() => handleWishBought(item)}
                 right={() => (
                   <View style={styles.row}>
@@ -353,17 +447,27 @@ const CellarScreen = ({ navigation }: any) => {
         )}
       </View>
       {(vue === "cellar" || vue === "wishlist") && (
-        <FAB
-          icon="plus"
-          style={styles.fab}
-          onPress={handleFabPress}
-          theme={{
-            colors: {
-              primaryContainer: theme.colors.primary,
-              onPrimaryContainer: theme.colors.onPrimary,
-            },
-          }}
-        />
+        <View style={styles.fabRow}>
+          {vue === "cellar" && lignes.length > 0 && (
+            <FAB
+              icon="barcode-scan"
+              variant="surface"
+              onPress={() => navigation.navigate("WineAdd", { mode: "drink" })}
+              accessibilityLabel="Scan a bottle to drink it"
+            />
+          )}
+          <FAB
+            icon="plus"
+            onPress={handleFabPress}
+            accessibilityLabel={vue === "wishlist" ? "Add to wishlist" : "Add wine"}
+            theme={{
+              colors: {
+                primaryContainer: theme.colors.primary,
+                onPrimaryContainer: theme.colors.onPrimary,
+              },
+            }}
+          />
+        </View>
       )}
       <CellarSelectorModal isVisible={isCellarsVisible} hideModal={hideCellars} />
       <DrinkDialog
@@ -399,11 +503,39 @@ const CellarScreen = ({ navigation }: any) => {
             </Button>
           </Dialog.Actions>
         </Dialog>
+        <Dialog visible={isStatsVisible} onDismiss={hideStats} style={styles.shelfDialog}>
+          <Dialog.Title>{selectedCave ? selectedCave.nom : "All cellars"}</Dialog.Title>
+          <Dialog.ScrollArea>
+            <ScrollView>
+              <StatLine label="Bottles" value={stats.bouteilles} />
+              <StatLine label="Red" value={stats.parCouleur.rouge} />
+              <StatLine label="White" value={stats.parCouleur.blanc} />
+              <StatLine label="Rosé and other" value={stats.parCouleur.autre} />
+              <Text variant="titleMedium" style={styles.statTitle}>
+                Drinking window
+              </Text>
+              <StatLine label="Ready to drink" value={stats.aBoire} />
+              <StatLine label="To keep" value={stats.aGarder} />
+              <StatLine label="No window set" value={stats.sansFenetre} />
+              <Text variant="titleMedium" style={styles.statTitle}>
+                By country
+              </Text>
+              {stats.parPays.map((p) => (
+                <StatLine key={p.pays ?? "?"} label={p.pays ?? "Unknown"} value={p.bouteilles} />
+              ))}
+            </ScrollView>
+          </Dialog.ScrollArea>
+          <Dialog.Actions>
+            <Button mode="contained" onPress={hideStats} style={styles.dialogButton}>
+              Ok
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
         <Dialog visible={isPasteVisible} onDismiss={hidePaste}>
           <Dialog.Title>Paste a list</Dialog.Title>
           <Dialog.Content>
             <TextInput
-              label="One wine per line"
+              label="One wine per line, or a table"
               value={pastedList}
               onChangeText={setPastedList}
               mode="outlined"
@@ -508,11 +640,26 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: "grey",
   },
-  fab: {
+  fabRow: {
     position: "absolute",
     margin: 16,
     right: 0,
     bottom: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  statLine: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginVertical: 2,
+  },
+  statLabel: {
+    color: "grey",
+  },
+  statTitle: {
+    marginTop: 12,
+    marginBottom: 2,
   },
   pasteInput: {
     minHeight: 140,

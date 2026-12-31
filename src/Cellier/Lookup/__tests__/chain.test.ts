@@ -1,4 +1,4 @@
-import { cupPourSaq, lookupParCup, rechercherParNom, type DepsLookup } from "../chain";
+import { cupPourSaq, fichesParCodeSaq, lookupParCup, rechercherParNom, type DepsLookup } from "../chain";
 import { ficheVide as fiche } from "../../Models/fiche";
 
 const depsVides: DepsLookup = {
@@ -96,4 +96,25 @@ test("rechercherParNom : seed d'abord, puis SAQ sans les doublons", async () => 
 test("rechercherParNom : hors ligne, la seed seule répond", async () => {
   const fs = await rechercherParNom("guigal", { ...depsVides, seedNom: () => [guigal] });
   expect(fs).toEqual([guigal]);
+});
+
+test("fichesParCodeSaq : la seed d'abord, une requête SAQ par centaine pour le reste", async () => {
+  const saq = jest.fn(async (codes: string[]) =>
+    codes.filter((c) => c !== "999").map((c) => fiche({ codeSaq: c, source: "saq" })),
+  );
+  const codes = ["290296", "999", "290296", ...Array.from({ length: 150 }, (_, i) => String(1000 + i))];
+  const fiches = await fichesParCodeSaq(codes, (c) => (c === "290296" ? guigal : null), saq);
+
+  expect(fiches.get("290296")).toBe(guigal); // sans réseau
+  expect(fiches.has("999")).toBe(false); // inconnu de la SAQ : simplement absent
+  expect(fiches.size).toBe(151);
+  // 151 codes hors seed (999 compris), sans doublon : deux requêtes
+  expect(saq.mock.calls.map(([lot]) => lot.length)).toEqual([100, 51]);
+});
+
+test("fichesParCodeSaq : aucune requête quand la seed suffit, ni sans code", async () => {
+  const saq = jest.fn(async () => []);
+  expect((await fichesParCodeSaq(["290296"], () => guigal, saq)).size).toBe(1);
+  expect((await fichesParCodeSaq([], () => null, saq)).size).toBe(0);
+  expect(saq).not.toHaveBeenCalled();
 });

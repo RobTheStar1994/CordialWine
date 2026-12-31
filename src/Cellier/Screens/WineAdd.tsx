@@ -1,16 +1,17 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
-import { ActivityIndicator, Button, Divider, Searchbar, Text } from "react-native-paper";
+import { ActivityIndicator, Button, Divider, Portal, Searchbar, Snackbar, Text } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
 
 import { theme } from "~/Constants/theme";
 
 import BarcodeScanner from "../Components/BarcodeScanner";
 import BottleCard from "../Components/BottleCard";
+import { DrinkDialog } from "../Components/DrinkDialog";
 import WineCard from "../Components/WineCard";
 import { preparerSeed } from "../Data/seedUpdate";
-import type { LigneCave } from "../Logic/cave";
+import { sansAccents, type LigneCave } from "../Logic/cave";
 import { lookupParCup, rechercherParNom } from "../Lookup/chain";
 import { normalizeCup, porteLeCup } from "../Models/cup";
 import { ficheDe, ficheVide } from "../Models/fiche";
@@ -19,32 +20,60 @@ import { addSouhaits } from "../Reducers/cellierActions";
 import { lignesCaveSelector } from "../Utils/selectors";
 
 type Etat = "idle" | "searching" | "empty";
+type Mode = "cellar" | "wish" | "drink";
+
+const TITRES: Record<Mode, string> = {
+  cellar: "Add Wine",
+  wish: "Add to Wishlist",
+  drink: "Scan to Drink",
+};
 
 const estUnCode = (texte: string) => /^\d{8,14}$/.test(texte.replace(/\s/g, ""));
 
 /**
  * Trouver un vin : scan du code-barres, recherche par nom, ou saisie manuelle.
- * `mode: "cellar"` mène au formulaire du lot; `mode: "wish"` ajoute à la liste de souhaits.
+ * `mode: "cellar"` mène au formulaire du lot; `mode: "wish"` ajoute à la liste de
+ * souhaits; `mode: "drink"` retrouve la bouteille qu'on sort du cellier pour la boire.
  */
 const WineAdd = ({ navigation, route }: any) => {
-  const { mode = "cellar", search = "", souhaitId } = route.params ?? {};
+  const { search = "", souhaitId } = route.params ?? {};
+  const mode: Mode = route.params?.mode ?? "cellar";
   const dispatch = useDispatch();
   const isFocused = useIsFocused();
   const lignes = useSelector(lignesCaveSelector);
   const [searchQuery, setSearchQuery] = useState<string>(search);
   const [results, setResults] = useState<FicheVin[]>([]);
-  const [owned, setOwned] = useState<LigneCave[]>([]);
+  // le code scanné dont on montre les lots; les lots eux-mêmes sont relus du cellier,
+  // pour que la quantité affichée suive ce qu'on vient de boire
+  const [ownedCup, setOwnedCup] = useState("");
   const [etat, setEtat] = useState<Etat>("idle");
   const [unknownCode, setUnknownCode] = useState("");
+  const [notOwned, setNotOwned] = useState(false);
+  const [drinking, setDrinking] = useState<LigneCave | null>(null);
+  const [snackbar, setSnackbar] = useState("");
   const busy = useRef(false);
   const lastCode = useRef("");
+  const autoDrink = useRef("");
   const requestNumber = useRef(0);
 
   useEffect(() => {
-    navigation.setOptions({ title: mode === "wish" ? "Add to Wishlist" : "Add Wine" });
+    navigation.setOptions({ title: TITRES[mode] });
   }, [mode]);
 
   useEffect(preparerSeed, []);
+
+  const texte = searchQuery.trim();
+  const owned = useMemo(() => {
+    if (ownedCup) return lignes.filter((l) => porteLeCup(l.vin, ownedCup));
+    // Pour boire, la recherche par nom fouille le cellier : une bouteille sans
+    // code-barres lisible se retrouve quand même.
+    if (mode !== "drink" || texte.length < 2 || estUnCode(texte)) return [];
+    const mots = sansAccents(texte).split(/\s+/).filter(Boolean);
+    return lignes.filter((l) => {
+      const nom = sansAccents(`${l.vin.nom} ${l.millesime ?? ""}`);
+      return mots.every((m) => nom.includes(m));
+    });
+  }, [lignes, ownedCup, mode, texte]);
 
   const finish = (fiche: FicheVin) => {
     if (mode === "wish") {
@@ -57,12 +86,12 @@ const WineAdd = ({ navigation, route }: any) => {
 
   // Recherche par nom, au fil de la frappe.
   useEffect(() => {
-    const texte = searchQuery.trim();
     const numero = ++requestNumber.current;
     if (estUnCode(texte)) return;
-    setOwned([]);
+    setOwnedCup("");
     setUnknownCode("");
-    if (texte.length < 3) {
+    setNotOwned(false);
+    if (mode === "drink" || texte.length < 3) {
       setResults([]);
       setEtat("idle");
       return;
@@ -84,24 +113,37 @@ const WineAdd = ({ navigation, route }: any) => {
     lastCode.current = cup;
     ++requestNumber.current;
     setResults([]);
-    setOwned([]);
+    setOwnedCup("");
     setUnknownCode("");
+    setNotOwned(false);
     try {
       // Déjà au cellier : aucun réseau requis, et on évite un doublon involontaire.
       const lots = lignes.filter((l) => porteLeCup(l.vin, cup));
-      if (lots.length && mode === "cellar") {
-        setOwned(lots);
+      if (lots.length && mode !== "wish") {
+        setOwnedCup(cup);
         setEtat("idle");
+        // Un seul lot : c'est forcément celui qu'on tient dans la main. Proposé une seule
+        // fois par code : la bouteille reste devant la caméra, et la relire ne doit ni
+        // rouvrir un dialogue qu'on vient de fermer, ni faire boire deux fois.
+        if (mode === "drink" && lots.length === 1 && autoDrink.current !== cup) {
+          autoDrink.current = cup;
+          setDrinking(lots[0]);
+        }
         return;
       }
       setEtat("searching");
       const fiche = await lookupParCup(cup);
-      if (fiche) {
-        setEtat("idle");
-        finish(fiche);
-      } else {
+      if (!fiche) {
         setUnknownCode(cup);
         setEtat("empty");
+      } else if (mode === "drink") {
+        // pas au cellier : on le dit, et on laisse le choix de l'y ajouter
+        setNotOwned(true);
+        setResults([fiche]);
+        setEtat("idle");
+      } else {
+        setEtat("idle");
+        finish(fiche);
       }
     } finally {
       busy.current = false;
@@ -113,7 +155,6 @@ const WineAdd = ({ navigation, route }: any) => {
   };
 
   const handleManualPress = () => {
-    const texte = searchQuery.trim();
     finish(
       ficheVide({
         nom: estUnCode(texte) ? "" : texte,
@@ -122,22 +163,22 @@ const WineAdd = ({ navigation, route }: any) => {
     );
   };
 
-  const manualDisabled = mode === "wish" && (estUnCode(searchQuery.trim()) || !searchQuery.trim());
+  const manualDisabled = mode === "wish" && (estUnCode(texte) || !texte);
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
       <BarcodeScanner
         // éteinte hors focus : pas de scan en arrière-plan pendant qu'on remplit le formulaire
-        active={isFocused}
+        active={isFocused && !drinking}
         onScanned={(code) => {
           if (normalizeCup(code) !== lastCode.current) lookupCode(code);
         }}
       />
       <Searchbar
-        placeholder="Wine name or barcode number"
+        placeholder={mode === "drink" ? "Barcode number, or a name in your cellar" : "Wine name or barcode number"}
         onChangeText={setSearchQuery}
         value={searchQuery}
-        onSubmitEditing={() => estUnCode(searchQuery.trim()) && lookupCode(searchQuery)}
+        onSubmitEditing={() => estUnCode(texte) && lookupCode(searchQuery)}
         theme={{ colors: { elevation: { level3: theme.colors.elevation.level0 } } }}
         style={styles.searchbar}
       />
@@ -149,6 +190,12 @@ const WineAdd = ({ navigation, route }: any) => {
             : "No wine found. Check the spelling, or enter it manually."}
         </Text>
       )}
+      {notOwned && (
+        <Text style={styles.status}>This bottle is not in your cellar. Tap it to add it.</Text>
+      )}
+      {mode === "drink" && !ownedCup && texte.length >= 2 && !estUnCode(texte) && owned.length === 0 && (
+        <Text style={styles.status}>No bottle in your cellar matches.</Text>
+      )}
       {owned.length > 0 && (
         <View style={styles.subContainer}>
           <Text style={styles.subtitles} variant="headlineMedium">
@@ -159,16 +206,19 @@ const WineAdd = ({ navigation, route }: any) => {
               key={lot.id}
               item={lot}
               onCardPress={() => navigation.navigate("BottleDetails", { bouteilleId: lot.id })}
+              onDrinkPress={() => setDrinking(lot)}
             />
           ))}
-          <Button
-            icon="plus"
-            mode="outlined"
-            onPress={() => finish(ficheDe(owned[0].vin))}
-            style={styles.buttonStyle}
-          >
-            Add Another Vintage or Spot
-          </Button>
+          {mode === "cellar" && (
+            <Button
+              icon="plus"
+              mode="outlined"
+              onPress={() => finish(ficheDe(owned[0].vin))}
+              style={styles.buttonStyle}
+            >
+              Add Another Vintage or Spot
+            </Button>
+          )}
         </View>
       )}
       {results.map((fiche, index) => (
@@ -178,17 +228,39 @@ const WineAdd = ({ navigation, route }: any) => {
           onCardPress={() => finish(fiche)}
         />
       ))}
-      <Divider style={styles.divider} />
-      <Button
-        icon="pen"
-        mode="outlined"
-        onPress={handleManualPress}
-        style={styles.buttonStyle}
-        disabled={manualDisabled}
-      >
-        Enter Manually
-      </Button>
+      {mode !== "drink" && (
+        <>
+          <Divider style={styles.divider} />
+          <Button
+            icon="pen"
+            mode="outlined"
+            onPress={handleManualPress}
+            style={styles.buttonStyle}
+            disabled={manualDisabled}
+          >
+            Enter Manually
+          </Button>
+        </>
+      )}
       <View style={styles.footer} />
+      <DrinkDialog
+        ligne={drinking}
+        hideDialog={() => setDrinking(null)}
+        onDrunk={(restantes) =>
+          setSnackbar(restantes > 0 ? `Cheers! ${restantes} left in the cellar` : "Cheers! That was the last one")
+        }
+      />
+      <Portal>
+        <Snackbar
+          visible={!!snackbar}
+          onDismiss={() => setSnackbar("")}
+          duration={2500}
+          elevation={1}
+          action={{ label: "OK", onPress: () => setSnackbar("") }}
+        >
+          {snackbar}
+        </Snackbar>
+      </Portal>
     </ScrollView>
   );
 };

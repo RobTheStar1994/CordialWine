@@ -1,6 +1,8 @@
 import type { Bouteille, Cave, Degustation, Souhait, Suivi, Vin } from "../Models/types";
+import { sansAccents } from "../Logic/cave";
 import { fusionner } from "../Sync/merge";
 import {
+  identiteConnue,
   ADD_BOUTEILLE,
   ADD_SOUHAITS,
   ADJUST_QUANTITE,
@@ -112,15 +114,22 @@ export default (state: EtatCellier = initialState, action: ActionCellier): EtatC
       return { ...state, selectedCaveId: action.id };
 
     case ADD_BOUTEILLE: {
-      const connu = state.vins.some((v) => v.id === action.vin.id);
+      const { vin, bouteille, souhaitId } = action;
+      const connu = state.vins.some((v) => v.id === vin.id);
+      // Le vin acheté quitte la liste de souhaits, qu'on soit passé par elle (souhaitId)
+      // ou par un scan : même produit, ou à défaut de produit associé, même nom.
+      const nom = sansAccents(vin.nom).trim();
+      const exauce = (s: Souhait) =>
+        !s.supprime &&
+        (s.id === souhaitId ||
+          (s.fiche && identiteConnue(s.fiche) === vin.id) ||
+          sansAccents(s.nom).trim() === nom);
       return {
         ...state,
-        vins: connu
-          ? state.vins.map((v) => (v.id === action.vin.id ? action.vin : v))
-          : [...state.vins, action.vin],
-        bouteilles: [...state.bouteilles, action.bouteille],
-        souhaits: action.souhaitId
-          ? marquerSupprime(state.souhaits, action.souhaitId, action.bouteille.majLe)
+        vins: connu ? state.vins.map((v) => (v.id === vin.id ? vin : v)) : [...state.vins, vin],
+        bouteilles: [...state.bouteilles, bouteille],
+        souhaits: state.souhaits.some(exauce)
+          ? state.souhaits.map((s) => (exauce(s) ? { ...s, supprime: true, majLe: bouteille.majLe } : s))
           : state.souhaits,
       };
     }

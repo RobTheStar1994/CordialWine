@@ -1,4 +1,4 @@
-import { chargerSeed, seedFindByCup, seedSearchByName, seedVersion } from "../seed";
+import { chargerSeed, seedAvis, seedFindByCode, seedFindByCup, seedSearchByName, seedVersion } from "../seed";
 import type { FicheVin } from "../../Models/types";
 
 const vin = (over: Partial<FicheVin>): FicheVin => ({
@@ -37,4 +37,22 @@ test("searchByName ignore accents et casse, exige tous les mots", () => {
 
 test("version exposée", () => {
   expect(seedVersion()).toBe("2026-07-07");
+});
+
+test("findByCode, et les avis quand la seed en porte", () => {
+  expect(seedFindByCode("363457")?.nom).toBe("Famille Perrin Côtes du Rhône Réserve");
+  expect(seedFindByCode("000000")).toBeNull();
+  // seed d'avant janvier 2027 : pas d'avis du tout
+  expect(seedAvis("290296")).toBeNull();
+
+  const avis = { note: 90, millesime: 2023, boireDe: 2025, boireA: 2028, page: "Recomm25.htm" };
+  chargerSeed({ version: "2027-01-01", vins: [], avis: { "290296": avis } });
+  expect(seedAvis("290296")).toEqual(avis);
+  expect(seedAvis("363457")).toBeNull();
+  expect(seedAvis(null)).toBeNull();
+
+  // une seed plus récente mais sans avis remplace les vins, pas les avis
+  chargerSeed({ version: "2027-02-01", vins: [] });
+  expect(seedVersion()).toBe("2027-02-01");
+  expect(seedAvis("290296")).toEqual(avis);
 });

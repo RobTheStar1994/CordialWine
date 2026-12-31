@@ -185,6 +185,28 @@ test("souhaits : ajout en lot, retrait, et retrait automatique à l'achat", () =
   expect(lignesCaveSelector(racine(etat))).toHaveLength(1);
 });
 
+test("souhaits : un achat fait hors de la liste retire quand même le souhait du même vin", () => {
+  const perrin = ficheVide({ codeSaq: "363457", nom: "Famille Perrin Réserve" });
+  const etat = jouer([
+    addSouhaits([
+      // le même produit, souhaité sous un autre nom et scanné par un ancien code-barres
+      { nom: "Guigal blanc", fiche: { ...guigal, cup: "3536650000192" }, note: "~25 $ · pour l'apéro" },
+      { nom: "e. guigal cotes du rhone" }, // sans produit associé : le nom suffit, accents ou pas
+      { nom: "E. Guigal Côtes du Rhône Rosé" }, // un autre vin, malgré le début identique
+      { nom: perrin.nom, fiche: perrin },
+    ]),
+    addBouteille({ id: "b1", fiche: guigal, saisie: saisie() }),
+  ]);
+  expect(souhaitsSelector(racine(etat)).map((s) => s.nom)).toEqual([
+    "E. Guigal Côtes du Rhône Rosé",
+    "Famille Perrin Réserve",
+  ]);
+  // les souhaits exaucés sont marqués supprimés, pas effacés : la synchro doit le propager
+  expect(etat.souhaits.filter((s) => s.supprime)).toHaveLength(2);
+  expect(etat.souhaits[0].note).toBe("~25 $ · pour l'apéro");
+  expect("note" in etat.souhaits[1]).toBe(false);
+});
+
 test("import d'une sauvegarde : remplace tout, et recrée le cellier par défaut s'il manque", () => {
   const sauvegarde = jouer([addBouteille({ id: "b1", fiche: guigal, saisie: saisie() })]);
   const etat = jouer([setCellier(sauvegarde)], jouer([addSouhaits([{ nom: "À oublier" }])]));

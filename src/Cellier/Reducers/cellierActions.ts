@@ -39,9 +39,14 @@ export const aujourdhui = () => {
  * Sinon du CUP; une saisie manuelle sans aucun code reçoit un identifiant neuf.
  */
 export function vinIdPour(fiche: FicheVin): string {
+  return identiteConnue(fiche) ?? `vin-${nouvelId()}`;
+}
+
+/** L'identité que porte la fiche elle-même; null pour une saisie manuelle sans code. */
+export function identiteConnue(fiche: Pick<FicheVin, "codeSaq" | "cup">): string | null {
   if (fiche.codeSaq) return `saq-${fiche.codeSaq}`;
   if (fiche.cup) return `cup-${normalizeCup(fiche.cup)}`;
-  return `vin-${nouvelId()}`;
+  return null;
 }
 
 /** Les champs du lot que l'utilisateur saisit. */
@@ -131,11 +136,18 @@ export const drinkBouteille = ({
 export const deleteDegustation = ({ id = "" }) =>
   ({ type: DELETE_DEGUSTATION, id, majLe: Date.now() }) as const;
 
-export const addSouhaits = (entrees: Array<{ nom: string; fiche?: FicheVin | null }>) => {
+export const addSouhaits = (entrees: Array<{ nom: string; fiche?: FicheVin | null; note?: string }>) => {
   const majLe = Date.now();
   const souhaits: Souhait[] = entrees
     .filter((e) => e.nom.trim())
-    .map((e) => ({ id: nouvelId(), nom: e.nom.trim(), fiche: e.fiche ?? null, majLe }));
+    .map((e) => ({
+      id: nouvelId(),
+      nom: e.nom.trim(),
+      fiche: e.fiche ?? null,
+      // absente plutôt que vide : un champ de moins à stocker et à synchroniser
+      ...(e.note?.trim() ? { note: e.note.trim() } : {}),
+      majLe,
+    }));
   return { type: ADD_SOUHAITS, souhaits } as const;
 };
 

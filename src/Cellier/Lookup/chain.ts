@@ -1,8 +1,8 @@
 import { normalizeCup, porteLeCup } from "../Models/cup";
 import type { FicheVin } from "../Models/types";
-import { seedFindByCup, seedSearchByName } from "../Data/seed";
+import { seedFindByCode, seedFindByCup, seedSearchByName } from "../Data/seed";
 import { lookupOff } from "./offLookup";
-import { searchSaq } from "./saqCatalog";
+import { fetchFichesSaq, MAX_SKUS, searchSaq } from "./saqCatalog";
 import { lookupWeb } from "./webLookup";
 
 export interface DepsLookup {
@@ -44,6 +44,31 @@ export async function lookupParCup(
   if (off) return off;
 
   return deps.web(cup);
+}
+
+/**
+ * Les fiches d'une série de codes SAQ (liste d'achats collée, prix à rafraîchir) :
+ * la seed d'abord, une seule requête SAQ par centaine pour le reste. Un code
+ * introuvable est simplement absent du résultat.
+ */
+export async function fichesParCodeSaq(
+  codes: string[],
+  seedCode: (code: string) => FicheVin | null = seedFindByCode,
+  saq: (codes: string[]) => Promise<FicheVin[]> = fetchFichesSaq,
+): Promise<Map<string, FicheVin>> {
+  const fiches = new Map<string, FicheVin>();
+  const absents: string[] = [];
+  for (const code of new Set(codes)) {
+    const locale = seedCode(code);
+    if (locale) fiches.set(code, locale);
+    else absents.push(code);
+  }
+  for (let i = 0; i < absents.length; i += MAX_SKUS) {
+    for (const fiche of await saq(absents.slice(i, i + MAX_SKUS))) {
+      if (fiche.codeSaq) fiches.set(fiche.codeSaq, fiche);
+    }
+  }
+  return fiches;
 }
 
 /** Candidats pour une recherche par nom : seed puis SAQ, dédupliqués par code SAQ. */

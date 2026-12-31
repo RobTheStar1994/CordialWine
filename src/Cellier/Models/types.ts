@@ -91,4 +91,19 @@ export interface Souhait extends Suivi {
   id: string;
   nom: string;
   fiche: FicheVin | null;
+  /** Ce qu'on voulait se rappeler : prix visé, garde, pourquoi ce vin. */
+  note?: string;
+}
+
+/**
+ * L'avis des Fidèles de Bacchus sur un vin : la cote sur 100 et la fenêtre d'apogée,
+ * données pour le millésime dégusté. Seuls ces chiffres et le lien vers la critique
+ * sont repris — le texte reste sur leur site.
+ */
+export interface AvisBacchus {
+  note: number | null;
+  millesime: number | null; // millésime dégusté; null pour un vin non millésimé
+  boireDe: number | null;
+  boireA: number | null;
+  page: string; // chemin sur fidelesdebacchus.com, ancre comprise
 }
