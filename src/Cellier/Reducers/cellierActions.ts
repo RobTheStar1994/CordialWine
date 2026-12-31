@@ -1,10 +1,11 @@
 import { normalizeCup } from "../Models/cup";
-import type { Bouteille, Cave, FicheVin, Souhait, Suivi, Vin } from "../Models/types";
+import type { Bouteille, Cave, FicheVin, Souhait, Suivi, Vin, Zone } from "../Models/types";
 import type { EtatCellier } from "./cellierReducer";
 
 export const SET_CELLIER = "SET_CELLIER";
 export const CREATE_CAVE = "CREATE_CAVE";
 export const UPDATE_CAVE = "UPDATE_CAVE";
+export const SET_ZONES_CAVE = "SET_ZONES_CAVE";
 export const DELETE_CAVE = "DELETE_CAVE";
 export const SET_SELECTED_CAVE = "SET_SELECTED_CAVE";
 export const ADD_BOUTEILLE = "ADD_BOUTEILLE";
@@ -47,6 +48,8 @@ export function vinIdPour(fiche: FicheVin): string {
 export type SaisieBouteille = Pick<
   Bouteille,
   | "caveId"
+  | "zoneId"
+  | "tablette"
   | "millesime"
   | "quantite"
   | "emplacement"
@@ -65,6 +68,10 @@ export const createCave = ({ id = nouvelId(), nom = "" }) =>
 
 export const updateCave = ({ id = "", nom = "" }) =>
   ({ type: UPDATE_CAVE, id, nom, majLe: Date.now() }) as const;
+
+/** Remplace le plan d'un cellier (ses zones et leurs tablettes). */
+export const setZonesCave = ({ id = "", zones = [] as Zone[] }) =>
+  ({ type: SET_ZONES_CAVE, id, zones, majLe: Date.now() }) as const;
 
 /** Les bouteilles du cellier supprimé sont déplacées vers le cellier par défaut. */
 export const deleteCave = ({ id = "" }) => ({ type: DELETE_CAVE, id, majLe: Date.now() }) as const;
@@ -146,6 +153,7 @@ export type ActionCellier =
   | ReturnType<typeof setCellier>
   | ReturnType<typeof createCave>
   | ReturnType<typeof updateCave>
+  | ReturnType<typeof setZonesCave>
   | ReturnType<typeof deleteCave>
   | ReturnType<typeof setSelectedCave>
   | ReturnType<typeof addBouteille>

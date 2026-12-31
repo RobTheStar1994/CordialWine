@@ -10,6 +10,7 @@ import { theme } from "~/Constants/theme";
 import { DrinkDialog } from "../Components/DrinkDialog";
 import TastingCard from "../Components/TastingCard";
 import { statutApogee } from "../Logic/cave";
+import { zoneDuLot } from "../Logic/plan";
 import { adjustQuantite, deleteDegustation } from "../Reducers/cellierActions";
 import { LIBELLE_APOGEE, formatPrix, libelleCouleur, nomAvecMillesime, origine } from "../Utils/labels";
 import {
@@ -61,6 +62,7 @@ const BottleDetails = ({ navigation, route }: any) => {
 
   const { vin } = ligne;
   const apogee = statutApogee(ligne, new Date().getFullYear());
+  const zone = zoneDuLot(ligne);
 
   const handleSearchPress = async () => {
     const url = vin.codeSaq
@@ -119,6 +121,8 @@ const BottleDetails = ({ navigation, route }: any) => {
           <View style={styles.subContainerDescription}>
             <Row label="Quantity" value={ligne.quantite} />
             <Row label="Cellar" value={ligne.cave?.nom} />
+            <Row label="Zone" value={zone?.nom} />
+            <Row label="Shelf" value={zone ? ligne.tablette : null} />
             <Row label="Spot" value={ligne.emplacement} />
             <Row label="Price paid" value={ligne.prixPaye != null ? formatPrix(ligne.prixPaye) : null} />
             <Row label="Purchased" value={ligne.dateAchat} />

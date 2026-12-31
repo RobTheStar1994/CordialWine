@@ -32,10 +32,23 @@ export interface Suivi {
   supprime?: boolean;
 }
 
+/**
+ * Une zone d'un cellier : un compartiment d'un cellier à deux températures, une
+ * armoire, un mur de casiers… Dessinée comme un rectangle, avec ses tablettes.
+ */
+export interface Zone {
+  id: string;
+  nom: string;
+  tablettes: number; // nombre de tablettes, numérotées de 1 (en haut) à n
+  capacite: number | null; // bouteilles par tablette, si on veut voir les places libres
+}
+
 /** Un cellier nommé (« Sous-sol », « Chalet »…). */
 export interface Cave extends Suivi {
   id: string;
   nom: string;
+  /** Plan du cellier. Absent tant qu'il n'a pas été décrit : l'emplacement reste alors du texte libre. */
+  zones?: Zone[];
 }
 
 /** Un vin connu du cellier : la fiche, plus une identité stable. */
@@ -50,7 +63,10 @@ export interface Bouteille extends Suivi {
   caveId: string;
   millesime: number | null;
   quantite: number;
-  emplacement: string; // texte libre : tablette, casier…
+  /** Place sur le plan du cellier, s'il en a un. */
+  zoneId?: string | null;
+  tablette?: number | null; // numéro de tablette dans la zone, à partir de 1
+  emplacement: string; // texte libre, en complément : « au fond », « caisse en bois »…
   dateAchat: string | null; // ISO yyyy-mm-dd
   prixPaye: number | null; // par bouteille
   boireDe: number | null; // année de début de la fenêtre de consommation

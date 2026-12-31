@@ -1,7 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import DropDownPicker from "react-native-dropdown-picker";
-import { Button, Divider, FAB, HelperText, SegmentedButtons, Text, TextInput } from "react-native-paper";
+import {
+  Button,
+  Chip,
+  Divider,
+  FAB,
+  HelperText,
+  SegmentedButtons,
+  Text,
+  TextInput,
+} from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 
@@ -72,6 +81,8 @@ const BottleEdit = ({ navigation, route }: any) => {
   const [caveId, setCaveId] = useState<string>(
     ligne?.caveId ?? selectedCaveId ?? caves[0]?.id ?? DEFAULT_CAVE_ID,
   );
+  const [zoneId, setZoneId] = useState<string | null>(ligne?.zoneId ?? null);
+  const [tablette, setTablette] = useState<number | null>(ligne?.tablette ?? null);
   const [emplacement, setEmplacement] = useState(ligne?.emplacement ?? "");
   const [prixPaye, setPrixPaye] = useState(texte(ligne ? ligne.prixPaye : base.prix));
   const [dateAchat, setDateAchat] = useState(ligne ? texte(ligne.dateAchat) : aujourdhui());
@@ -87,6 +98,12 @@ const BottleEdit = ({ navigation, route }: any) => {
     navigation.setOptions({ title: create ? "Add Bottle" : "Edit Bottle" });
   }, [create]);
 
+  // Le plan du cellier choisi, s'il en a un. Une zone ou une tablette mémorisée qui
+  // n'existe pas dans ce cellier (on vient d'en changer, ou le plan a été refait) est ignorée.
+  const zones = caves.find((c) => c.id === caveId)?.zones ?? [];
+  const zone = zones.find((z) => z.id === zoneId) ?? null;
+  const shelf = zone && tablette && tablette <= zone.tablettes ? tablette : null;
+
   const nbQuantite = /^\d+$/.test(quantite.trim()) ? Number(quantite) : NaN;
   const de = annee(boireDe);
   const a = annee(boireA);
@@ -95,6 +112,7 @@ const BottleEdit = ({ navigation, route }: any) => {
     millesime: Number.isNaN(annee(millesime)) && "Enter a four-digit year, or leave empty.",
     quantite:
       (Number.isNaN(nbQuantite) || (create && nbQuantite < 1)) && "Enter a whole number of bottles.",
+    place: !!zone && !shelf && "Choose the shelf, or unselect the zone.",
     prixPaye: Number.isNaN(montant(prixPaye)) && "Enter an amount such as 24.85.",
     dateAchat:
       !!dateAchat.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(dateAchat.trim()) && "Use the format YYYY-MM-DD.",
@@ -125,6 +143,8 @@ const BottleEdit = ({ navigation, route }: any) => {
     };
     const saisie: SaisieBouteille = {
       caveId,
+      zoneId: zone && shelf ? zone.id : null,
+      tablette: zone && shelf ? shelf : null,
       millesime: annee(millesime),
       quantite: nbQuantite,
       emplacement: emplacement.trim(),
@@ -235,8 +255,42 @@ const BottleEdit = ({ navigation, route }: any) => {
             listMode="MODAL"
           />
         </View>
+        {zones.length > 0 && (
+          <>
+            <SegmentedButtons
+              value={zone?.id ?? ""}
+              onValueChange={(id) => {
+                setZoneId(id === zone?.id ? null : id);
+                setTablette(null);
+              }}
+              style={styles.group}
+              buttons={zones.map((z) => ({ value: z.id, label: z.nom, style: styles.button }))}
+            />
+            {zone && (
+              <View style={styles.shelves}>
+                <Text variant="labelLarge" style={styles.shelvesLabel}>
+                  Shelf
+                </Text>
+                {Array.from({ length: zone.tablettes }, (_, i) => i + 1).map((numero) => (
+                  <Chip
+                    key={numero}
+                    compact={true}
+                    mode={shelf === numero ? "flat" : "outlined"}
+                    selected={shelf === numero}
+                    showSelectedCheck={false}
+                    onPress={() => setTablette(shelf === numero ? null : numero)}
+                    accessibilityLabel={`Shelf ${numero}`}
+                  >
+                    {numero}
+                  </Chip>
+                ))}
+              </View>
+            )}
+            {!!shown(errors.place) && <HelperText type="error">{shown(errors.place)}</HelperText>}
+          </>
+        )}
         <TextInput
-          label="Spot (shelf, rack, bin)"
+          label={zones.length > 0 ? "Spot note (optional)" : "Spot (shelf, rack, bin)"}
           value={emplacement}
           onChangeText={setEmplacement}
           mode="outlined"
@@ -358,6 +412,17 @@ const styles = StyleSheet.create({
   },
   dropdown: {
     marginBottom: 10,
+  },
+  shelves: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 10,
+  },
+  shelvesLabel: {
+    marginRight: 4,
+    color: "grey",
   },
   buttonStyle: {
     margin: 10,

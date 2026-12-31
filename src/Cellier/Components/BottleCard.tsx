@@ -6,7 +6,7 @@ import { NOOP } from "~/Constants/constants";
 import { theme } from "~/Constants/theme";
 
 import { estABoire, type LigneCave } from "../Logic/cave";
-import { origine } from "../Utils/labels";
+import { lieu, origine } from "../Utils/labels";
 import WineAvatar from "./WineAvatar";
 
 interface Props {
@@ -19,8 +19,7 @@ interface Props {
 const BottleCard = ({ item, onCardPress = NOOP, onDrinkPress }: Props) => {
   const aBoire = estABoire(item, new Date().getFullYear());
   // l'emplacement d'abord : une longue origine ne doit pas le pousser hors de la carte
-  const lieu = [item.cave?.nom, item.emplacement].filter(Boolean).join(" · ");
-  const subtitle = [lieu, origine(item.vin)].filter(Boolean).join("\n");
+  const subtitle = [lieu(item), origine(item.vin)].filter(Boolean).join("\n");
 
   return (
     <Card onPress={onCardPress} style={aBoire ? styles.cardAvailable : styles.card}>

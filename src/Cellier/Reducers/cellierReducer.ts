@@ -14,6 +14,7 @@ import {
   SET_CELLIER,
   SET_FOYER,
   SET_SELECTED_CAVE,
+  SET_ZONES_CAVE,
   UPDATE_BOUTEILLE,
   UPDATE_CAVE,
   type ActionCellier,
@@ -83,6 +84,16 @@ export default (state: EtatCellier = initialState, action: ActionCellier): EtatC
         ...state,
         caves: state.caves.map((c) =>
           c.id === action.id ? { ...c, nom: action.nom, majLe: action.majLe } : c,
+        ),
+      };
+
+    case SET_ZONES_CAVE:
+      // Les lots qui pointaient vers une zone ou une tablette retirée ne sont pas
+      // touchés : le plan les montre simplement comme « non placés ».
+      return {
+        ...state,
+        caves: state.caves.map((c) =>
+          c.id === action.id ? { ...c, zones: action.zones, majLe: action.majLe } : c,
         ),
       };
 

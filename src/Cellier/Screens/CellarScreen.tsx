@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import {
   Button,
@@ -19,6 +19,7 @@ import { theme } from "~/Constants/theme";
 import { useModalToggler } from "../Utils/useModalToggler";
 
 import BottleCard from "../Components/BottleCard";
+import CellarPlan from "../Components/CellarPlan";
 import { CellarSelectorModal } from "../Components/CellarSelectorModal";
 import { DrinkDialog } from "../Components/DrinkDialog";
 import TastingCard from "../Components/TastingCard";
@@ -30,6 +31,7 @@ import {
   type CategorieCouleur,
   type LigneCave,
 } from "../Logic/cave";
+import { planDeCave } from "../Logic/plan";
 import type { Souhait } from "../Models/types";
 import { addSouhaits, deleteDegustation, deleteSouhait } from "../Reducers/cellierActions";
 import { useStatutSync, useSyncFamiliale } from "../Sync/useSync";
@@ -43,7 +45,7 @@ import {
   souhaitsSelector,
 } from "../Utils/selectors";
 
-type Vue = "cellar" | "wishlist" | "history";
+type Vue = "cellar" | "layout" | "wishlist" | "history";
 
 const SYNC_ICON = {
   inactif: "cloud-off-outline",
@@ -77,6 +79,8 @@ const CellarScreen = ({ navigation }: any) => {
   const [isPasteVisible, hidePaste, showPaste] = useModalToggler();
   const [pastedList, setPastedList] = useState("");
   const [drinking, setDrinking] = useState<LigneCave | null>(null);
+  // la tablette dont on consulte le contenu, dans la vue Layout
+  const [shelf, setShelf] = useState<{ caveId: string; zoneId: string; numero: number } | null>(null);
   const [snackbar, setSnackbar] = useState("");
 
   const bottles = useMemo(
@@ -94,6 +98,15 @@ const CellarScreen = ({ navigation }: any) => {
     [lignes, searchQuery, selectedCave, filters],
   );
   const resume = resumeCave(bottles);
+
+  const plans = useMemo(
+    () => (selectedCave ? [selectedCave] : caves).map((cave) => planDeCave(cave, lignes)),
+    [selectedCave, caves, lignes],
+  );
+  const shelfZone = plans
+    .find((plan) => plan.cave.id === shelf?.caveId)
+    ?.zones.find((z) => z.zone.id === shelf?.zoneId);
+  const shelfLots = shelfZone?.tablettes.find((t) => t.numero === shelf?.numero)?.lots ?? [];
 
   const query = sansAccents(searchQuery.trim());
   const wishes = souhaits.filter((s) => sansAccents(s.nom).includes(query));
@@ -160,17 +173,20 @@ const CellarScreen = ({ navigation }: any) => {
           style={styles.group}
           buttons={[
             { style: styles.button, value: "cellar", label: "Cellar" },
+            { style: styles.button, value: "layout", label: "Layout" },
             { style: styles.button, value: "wishlist", label: "Wishlist" },
             { style: styles.button, value: "history", label: "History" },
           ]}
         />
-        <Searchbar
-          placeholder="Search"
-          onChangeText={setSearchQuery}
-          value={searchQuery}
-          theme={{ colors: { elevation: { level3: theme.colors.elevation.level0 } } }}
-          right={searchBarButtons}
-        />
+        {vue !== "layout" && (
+          <Searchbar
+            placeholder="Search"
+            onChangeText={setSearchQuery}
+            value={searchQuery}
+            theme={{ colors: { elevation: { level3: theme.colors.elevation.level0 } } }}
+            right={searchBarButtons}
+          />
+        )}
         {vue === "cellar" && isFiltersVisible && (
           <SegmentedButtons
             multiSelect
@@ -207,6 +223,61 @@ const CellarScreen = ({ navigation }: any) => {
         )}
       </View>
       <View style={styles.list}>
+        {vue === "layout" && (
+          <ScrollView>
+            {plans.map((plan) => {
+              const nonPlacees = plan.nonPlaces.reduce((somme, l) => somme + l.quantite, 0);
+              return (
+                <View key={plan.cave.id} style={styles.plan}>
+                  <View style={styles.planHeader}>
+                    <Text variant="headlineSmall" style={styles.planTitle}>
+                      {plan.cave.nom}
+                    </Text>
+                    {plan.zones.length > 0 && (
+                      <IconButton
+                        icon="pen"
+                        onPress={() => navigation.navigate("CellarLayoutEdit", { caveId: plan.cave.id })}
+                        accessibilityLabel={`Edit ${plan.cave.nom} layout`}
+                      />
+                    )}
+                  </View>
+                  {plan.zones.length === 0 ? (
+                    <>
+                      <Text style={styles.empty}>
+                        No layout yet. Describe the zones and shelves of this cellar to see where every
+                        bottle is.
+                      </Text>
+                      <Button
+                        icon="view-grid-plus"
+                        mode="contained"
+                        onPress={() => navigation.navigate("CellarLayoutEdit", { caveId: plan.cave.id })}
+                        style={styles.planButton}
+                      >
+                        Set Up Layout
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <CellarPlan
+                        plan={plan}
+                        onShelfPress={(zone, tablette) =>
+                          setShelf({ caveId: plan.cave.id, zoneId: zone.zone.id, numero: tablette.numero })
+                        }
+                      />
+                      {nonPlacees > 0 && (
+                        <Text style={styles.unplaced}>
+                          {nonPlacees} bottle{nonPlacees === 1 ? " is" : "s are"} not on a shelf yet. Open a
+                          bottle and edit it to choose its zone and shelf.
+                        </Text>
+                      )}
+                    </>
+                  )}
+                </View>
+              );
+            })}
+            <ListFooter />
+          </ScrollView>
+        )}
         {vue === "cellar" && (
           <FlashList
             data={bottles}
@@ -281,7 +352,7 @@ const CellarScreen = ({ navigation }: any) => {
           />
         )}
       </View>
-      {vue !== "history" && (
+      {(vue === "cellar" || vue === "wishlist") && (
         <FAB
           icon="plus"
           style={styles.fab}
@@ -303,6 +374,31 @@ const CellarScreen = ({ navigation }: any) => {
         }
       />
       <Portal>
+        <Dialog visible={!!shelf} onDismiss={() => setShelf(null)} style={styles.shelfDialog}>
+          <Dialog.Title>
+            {shelfZone?.zone.nom} · Shelf {shelf?.numero}
+          </Dialog.Title>
+          <Dialog.ScrollArea style={styles.shelfArea}>
+            <ScrollView>
+              {shelfLots.length === 0 && <Text style={styles.empty}>This shelf is empty.</Text>}
+              {shelfLots.map((lot) => (
+                <BottleCard
+                  key={lot.id}
+                  item={lot}
+                  onCardPress={() => {
+                    setShelf(null);
+                    navigation.navigate("BottleDetails", { bouteilleId: lot.id });
+                  }}
+                />
+              ))}
+            </ScrollView>
+          </Dialog.ScrollArea>
+          <Dialog.Actions>
+            <Button mode="contained" onPress={() => setShelf(null)} style={styles.dialogButton}>
+              Ok
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
         <Dialog visible={isPasteVisible} onDismiss={hidePaste}>
           <Dialog.Title>Paste a list</Dialog.Title>
           <Dialog.Content>
@@ -377,6 +473,32 @@ const styles = StyleSheet.create({
   list: {
     marginHorizontal: 3,
     flex: 1,
+  },
+  plan: {
+    marginBottom: 10,
+  },
+  planHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 48,
+  },
+  planTitle: {
+    marginLeft: 8,
+  },
+  planButton: {
+    marginHorizontal: 16,
+  },
+  unplaced: {
+    marginHorizontal: 10,
+    marginTop: 4,
+    color: "grey",
+  },
+  shelfDialog: {
+    maxHeight: "80%",
+  },
+  shelfArea: {
+    paddingHorizontal: 0,
   },
   listFooter: {
     height: 150,

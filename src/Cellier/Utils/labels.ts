@@ -1,6 +1,7 @@
 import { theme } from "~/Constants/theme";
 
-import { categorieCouleur, type StatutApogee } from "../Logic/cave";
+import { categorieCouleur, type LigneCave, type StatutApogee } from "../Logic/cave";
+import { zoneDuLot } from "../Logic/plan";
 import type { FicheVin } from "../Models/types";
 
 // Les fiches gardent les valeurs de la SAQ (« Rouge », « Vallée du Rhône »);
@@ -40,6 +41,14 @@ export const formatPrix = (prix: number) =>
 
 export const origine = (fiche: Pick<FicheVin, "region" | "pays">) =>
   [fiche.region, fiche.pays].filter(Boolean).join(", ");
+
+/** « Sous-sol · Upper Zone · Shelf 3 · au fond » : du plus large au plus précis. */
+export function lieu(ligne: LigneCave): string {
+  const zone = zoneDuLot(ligne);
+  return [ligne.cave?.nom, zone?.nom, zone ? `Shelf ${ligne.tablette}` : null, ligne.emplacement]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 export const nomAvecMillesime = (nom: string, millesime: number | null) =>
   millesime ? `${nom} ${millesime}` : nom;
