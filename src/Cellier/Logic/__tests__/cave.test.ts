@@ -164,6 +164,32 @@ test("filtrerLignes : tris, valeurs absentes à la fin, nom pour départager", (
   ]);
 });
 
+test("filtrerLignes : tris par millésime, cote et pays", () => {
+  expect(ids({ tri: "millesime" })).toEqual(["guigal-21", "tavel", "perrin", "guigal-23"]);
+  const cotes: Record<string, number> = { perrin: 87, tavel: 91 };
+  // les lots sans cote ferment la marche, par nom
+  expect(ids({ tri: "cote", cote: (l) => cotes[l.id] ?? null })).toEqual([
+    "tavel",
+    "perrin",
+    "guigal-21",
+    "guigal-23",
+  ]);
+  const origines = [
+    ligne("it-toscane", {}, { nom: "B", pays: "Italie", region: "Toscane" }),
+    ligne("fr-rhone", {}, { nom: "C", pays: "France", region: "Vallée du Rhône" }),
+    ligne("it-piemont", {}, { nom: "A", pays: "Italie", region: "Piémont" }),
+    ligne("inconnu", {}, { nom: "D" }),
+    ligne("es", {}, { nom: "E", pays: "Espagne" }),
+  ];
+  expect(filtrerLignes(origines, { ...tout, tri: "pays" }, 2026).map((l) => l.id)).toEqual([
+    "es",
+    "fr-rhone",
+    "it-piemont",
+    "it-toscane",
+    "inconnu",
+  ]);
+});
+
 test("statsCave compte des bouteilles, pas des lots", () => {
   expect(statsCave(lignes, 2026)).toEqual({
     bouteilles: 6,

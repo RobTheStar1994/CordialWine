@@ -7,6 +7,7 @@ import {
   FAB,
   IconButton,
   Portal,
+  RadioButton,
   Searchbar,
   SegmentedButtons,
   Snackbar,
@@ -24,10 +25,12 @@ import { CellarSelectorModal } from "../Components/CellarSelectorModal";
 import { DrinkDialog } from "../Components/DrinkDialog";
 import TastingCard from "../Components/TastingCard";
 import WineCard from "../Components/WineCard";
+import { seedAvis } from "../Data/seed";
 import { preparerSeed } from "../Data/seedUpdate";
 import {
   filtrerLignes,
   parseListeSouhaits,
+  prixDuLot,
   resumeCave,
   sansAccents,
   statsCave,
@@ -61,6 +64,42 @@ const SYNC_ICON = {
   erreur: "cloud-alert",
 };
 
+/** Les tris proposés, dans l'ordre du dialogue. */
+const TRIS: Array<{ value: TriCave; label: string }> = [
+  { value: "nom", label: "Name" },
+  { value: "boire", label: "Drink soonest first" },
+  { value: "millesime", label: "Oldest vintage first" },
+  { value: "prix", label: "Most expensive first" },
+  { value: "achat", label: "Most recently bought first" },
+  { value: "cote", label: "Best score first" },
+  { value: "pays", label: "Country and region" },
+];
+
+/**
+ * Ce que la carte montre sous l'emplacement : la valeur du tri en cours, pour qu'on
+ * voie pourquoi les bouteilles sont dans cet ordre. undefined = l'origine, comme d'habitude.
+ */
+function detailDuTri(tri: TriCave, ligne: LigneCave): string | undefined {
+  switch (tri) {
+    case "boire":
+      return ligne.boireDe != null && ligne.boireA != null
+        ? `Drink ${ligne.boireDe} – ${ligne.boireA}`
+        : "No drinking window";
+    case "prix": {
+      const prix = prixDuLot(ligne);
+      return prix != null ? formatPrix(prix) : "No price";
+    }
+    case "achat":
+      return ligne.dateAchat ? `Bought ${ligne.dateAchat}` : "No purchase date";
+    case "cote": {
+      const cote = seedAvis(ligne.vin.codeSaq)?.note;
+      return cote ? `${cote} pts · Fidèles de Bacchus` : "No score";
+    }
+    default:
+      return undefined;
+  }
+}
+
 const ListFooter = () => <View style={styles.listFooter} />;
 
 const StatLine = ({ label, value }: { label: string; value: string | number }) => (
@@ -92,15 +131,17 @@ const CellarScreen = ({ navigation }: any) => {
   const [isCellarsVisible, hideCellars, showCellars] = useModalToggler();
   const [isPasteVisible, hidePaste, showPaste] = useModalToggler();
   const [isStatsVisible, hideStats, showStats] = useModalToggler();
+  const [isSortVisible, hideSort, showSort] = useModalToggler();
   const [pastedList, setPastedList] = useState("");
   // La seed sert aux cotes affichées dans la liste de souhaits et aux codes SAQ collés.
   // Chargée seulement quand cette vue s'ouvre; l'état force le rendu qui suit.
-  const [, setSeedPrete] = useState(false);
+  const [seedPrete, setSeedPrete] = useState(false);
+  const seedRequise = vue === "wishlist" || tri === "cote";
   useEffect(() => {
-    if (vue !== "wishlist") return;
+    if (!seedRequise) return;
     preparerSeed();
     setSeedPrete(true);
-  }, [vue]);
+  }, [seedRequise]);
   const [drinking, setDrinking] = useState<LigneCave | null>(null);
   // la tablette dont on consulte le contenu, dans la vue Layout
   const [shelf, setShelf] = useState<{ caveId: string; zoneId: string; numero: number } | null>(null);
@@ -116,10 +157,11 @@ const CellarScreen = ({ navigation }: any) => {
           couleurs: filters.filter((f) => f !== "ready") as CategorieCouleur[],
           aBoireSeulement: filters.includes("ready"),
           tri,
+          cote: (l) => seedAvis(l.vin.codeSaq)?.note ?? null,
         },
         new Date().getFullYear(),
       ),
-    [lignes, searchQuery, selectedCave, filters, tri],
+    [lignes, searchQuery, selectedCave, filters, tri, seedPrete],
   );
   const resume = resumeCave(bottles);
   // Le portrait porte sur tout le cellier affiché, pas sur la recherche en cours.
@@ -207,6 +249,15 @@ const CellarScreen = ({ navigation }: any) => {
           />
           <IconButton
             style={styles.searchBarButton}
+            icon="sort"
+            // marqué quand la liste n'est pas dans son ordre habituel
+            selected={tri !== "nom"}
+            mode={tri !== "nom" ? "contained" : undefined}
+            onPress={showSort}
+            accessibilityLabel="Sort"
+          />
+          <IconButton
+            style={styles.searchBarButton}
             icon="filter"
             onPress={isFiltersVisible ? hideFilters : showFilters}
             accessibilityLabel="Filters"
@@ -269,20 +320,6 @@ const CellarScreen = ({ navigation }: any) => {
               { style: styles.button, value: "autre", label: "Other" },
               // « Ready Only » ne tenait pas dans le bouton sur un téléphone
               { style: styles.button, value: "ready", label: "Ready" },
-            ]}
-          />
-        )}
-        {vue === "cellar" && isFiltersVisible && (
-          <SegmentedButtons
-            onValueChange={(v) => setTri(v as TriCave)}
-            value={tri}
-            style={styles.group}
-            density="regular"
-            buttons={[
-              { style: styles.button, value: "nom", label: "By Name" },
-              { style: styles.button, value: "boire", label: "Drink By" },
-              { style: styles.button, value: "prix", label: "Price" },
-              { style: styles.button, value: "achat", label: "Newest" },
             ]}
           />
         )}
@@ -378,6 +415,7 @@ const CellarScreen = ({ navigation }: any) => {
             renderItem={({ item }) => (
               <BottleCard
                 item={item}
+                detail={detailDuTri(tri, item)}
                 onCardPress={() => navigation.navigate("BottleDetails", { bouteilleId: item.id })}
                 onDrinkPress={() => setDrinking(item)}
               />
@@ -500,6 +538,29 @@ const CellarScreen = ({ navigation }: any) => {
           <Dialog.Actions>
             <Button mode="contained" onPress={() => setShelf(null)} style={styles.dialogButton}>
               Ok
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+        <Dialog visible={isSortVisible} onDismiss={hideSort} style={styles.shelfDialog}>
+          <Dialog.Title>Sort by</Dialog.Title>
+          <Dialog.ScrollArea style={styles.shelfArea}>
+            <ScrollView>
+              <RadioButton.Group
+                value={tri}
+                onValueChange={(v) => {
+                  setTri(v as TriCave);
+                  hideSort();
+                }}
+              >
+                {TRIS.map((t) => (
+                  <RadioButton.Item key={t.value} value={t.value} label={t.label} />
+                ))}
+              </RadioButton.Group>
+            </ScrollView>
+          </Dialog.ScrollArea>
+          <Dialog.Actions>
+            <Button mode="contained" onPress={hideSort} style={styles.dialogButton}>
+              Cancel
             </Button>
           </Dialog.Actions>
         </Dialog>

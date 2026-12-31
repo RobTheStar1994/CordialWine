@@ -19,6 +19,8 @@ export interface FicheVin {
   particularite: string | null;
   prix: number | null;
   photoUrl: string | null;
+  /** Potentiel de garde selon la SAQ : « Prêt à boire », « À boire ou à garder 6 ans suivant le millésime ». */
+  garde?: string;
   source: SourceFiche;
 }
 

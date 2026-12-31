@@ -120,8 +120,12 @@ export function categorieCouleur(couleur: string | null): CategorieCouleur {
   return "autre";
 }
 
-/** nom : alphabétique. boire : fin de fenêtre la plus proche. prix : le plus cher. achat : le plus récent. */
-export type TriCave = "nom" | "boire" | "prix" | "achat";
+/**
+ * nom : alphabétique. boire : fin de fenêtre la plus proche d'abord (ce qui presse).
+ * millesime : le plus vieux d'abord. prix : le plus cher. achat : le plus récent.
+ * cote : la meilleure cote d'abord. pays : par pays puis région.
+ */
+export type TriCave = "nom" | "boire" | "millesime" | "prix" | "achat" | "cote" | "pays";
 
 export interface FiltresCave {
   recherche: string;
@@ -129,6 +133,8 @@ export interface FiltresCave {
   couleurs: CategorieCouleur[];
   aBoireSeulement: boolean;
   tri?: TriCave; // « nom » par défaut
+  /** La cote d'un lot, pour le tri « cote » (elle vit dans la seed, pas dans le cellier). */
+  cote?: (ligne: LigneCave) => number | null;
 }
 
 export const sansAccents = (s: string) =>
@@ -140,14 +146,31 @@ function comparer<T extends number | string>(a: T | null, b: T | null, sens: 1 |
   return a < b ? -sens : a > b ? sens : 0;
 }
 
-const prixDuLot = (l: LigneCave) => l.prixPaye ?? l.vin.prix ?? null;
+export const prixDuLot = (l: LigneCave) => l.prixPaye ?? l.vin.prix ?? null;
 
-const TRIS: Record<TriCave, (a: LigneCave, b: LigneCave) => number> = {
-  nom: () => 0,
-  boire: (a, b) => comparer(a.boireA, b.boireA, 1),
-  prix: (a, b) => comparer(prixDuLot(a), prixDuLot(b), -1),
-  achat: (a, b) => comparer(a.dateAchat, b.dateAchat, -1),
-};
+const lieuNormalise = (texte: string | null) => (texte ? sansAccents(texte) : null);
+
+function comparateur(filtres: FiltresCave): (a: LigneCave, b: LigneCave) => number {
+  const cote = filtres.cote ?? (() => null);
+  switch (filtres.tri) {
+    case "boire":
+      return (a, b) => comparer(a.boireA, b.boireA, 1) || comparer(a.boireDe, b.boireDe, 1);
+    case "millesime":
+      return (a, b) => comparer(a.millesime, b.millesime, 1);
+    case "prix":
+      return (a, b) => comparer(prixDuLot(a), prixDuLot(b), -1);
+    case "achat":
+      return (a, b) => comparer(a.dateAchat, b.dateAchat, -1);
+    case "cote":
+      return (a, b) => comparer(cote(a), cote(b), -1);
+    case "pays":
+      return (a, b) =>
+        comparer(lieuNormalise(a.vin.pays), lieuNormalise(b.vin.pays), 1) ||
+        comparer(lieuNormalise(a.vin.region), lieuNormalise(b.vin.region), 1);
+    default:
+      return () => 0;
+  }
+}
 
 /** Dans la fenêtre de consommation, ou au-delà : à boire sans attendre. */
 export const estABoire = (b: Pick<Bouteille, "boireDe" | "boireA" | "statut">, annee: number) => {
@@ -161,6 +184,7 @@ export const estABoire = (b: Pick<Bouteille, "boireDe" | "boireA" | "statut">, a
  */
 export function filtrerLignes(lignes: LigneCave[], filtres: FiltresCave, annee: number): LigneCave[] {
   const mots = sansAccents(filtres.recherche).split(/\s+/).filter(Boolean);
+  const tri = comparateur(filtres);
   return lignes
     .filter((l) => {
       if (filtres.caveId && l.caveId !== filtres.caveId) return false;
@@ -176,7 +200,7 @@ export function filtrerLignes(lignes: LigneCave[], filtres: FiltresCave, annee: 
     })
     .sort(
       (a, b) =>
-        TRIS[filtres.tri ?? "nom"](a, b) ||
+        tri(a, b) ||
         sansAccents(a.vin.nom).localeCompare(sansAccents(b.vin.nom)) ||
         (a.millesime ?? 0) - (b.millesime ?? 0),
     );

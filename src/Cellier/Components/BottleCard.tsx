@@ -11,15 +11,17 @@ import WineAvatar from "./WineAvatar";
 
 interface Props {
   item: LigneCave;
+  /** Remplace l'origine sous l'emplacement : la valeur sur laquelle la liste est triée. */
+  detail?: string;
   onCardPress?: () => void;
   onDrinkPress?: () => void;
 }
 
 /** Un lot du cellier. Fond accentué quand il est dans sa fenêtre de consommation. */
-const BottleCard = ({ item, onCardPress = NOOP, onDrinkPress }: Props) => {
+const BottleCard = ({ item, detail, onCardPress = NOOP, onDrinkPress }: Props) => {
   const aBoire = estABoire(item, new Date().getFullYear());
   // l'emplacement d'abord : une longue origine ne doit pas le pousser hors de la carte
-  const subtitle = [lieu(item), origine(item.vin)].filter(Boolean).join("\n");
+  const subtitle = [lieu(item), detail ?? origine(item.vin)].filter(Boolean).join("\n");
 
   return (
     <Card onPress={onCardPress} style={aBoire ? styles.cardAvailable : styles.card}>

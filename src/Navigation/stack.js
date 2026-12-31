@@ -34,6 +34,9 @@ function Stack() {
             backgroundColor: theme.colors.secondaryContainer,
           },
           headerTintColor: theme.colors.tertiary,
+          // In a browser a screen otherwise grows as tall as its content instead of
+          // scrolling inside the window, which pushes its bottom buttons out of reach.
+          cardStyle: { flex: 1 },
         })}
       >
         <StackNavigator.Screen

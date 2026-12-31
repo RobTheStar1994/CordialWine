@@ -31,6 +31,7 @@ const ATTRIBUTS = [
   "millesime_produit",
   "particularite",
   "pays_origine",
+  "portrait_potentiel_de_garde",
   "pourcentage_alcool_par_volume",
   "region_origine",
   "sous_region_origine_1",
@@ -90,6 +91,7 @@ export function ficheDepuisProduit(produit: any): FicheVin | null {
   const millesime = Number(a("millesime_produit"));
   const format = Number(a("format_contenant_ml"));
   const prix = produit.price?.final?.amount?.value;
+  const garde = a("portrait_potentiel_de_garde");
 
   return {
     cup: cups[0] ?? null,
@@ -108,6 +110,8 @@ export function ficheDepuisProduit(produit: any): FicheVin | null {
     particularite: a("particularite"),
     prix: typeof prix === "number" ? prix : null,
     photoUrl: texte(produit.images?.[0]?.url),
+    // renseigné pour un vin sur huit environ; absent plutôt que null, comme `cups`
+    ...(garde ? { garde } : {}),
     source: "saq",
   };
 }

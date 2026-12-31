@@ -125,6 +125,7 @@ const BottleDetails = ({ navigation, route }: any) => {
             label="Their window"
             value={fenetreBacchus ? `${fenetreBacchus.boireDe} – ${fenetreBacchus.boireA}` : null}
           />
+          <Row label="SAQ keeping" value={vin.garde} />
         </View>
         {avis && (
           <Button

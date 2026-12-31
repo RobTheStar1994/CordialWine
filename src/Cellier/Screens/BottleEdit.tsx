@@ -20,7 +20,7 @@ import { useModalToggler } from "../Utils/useModalToggler";
 
 import { seedAvis } from "../Data/seed";
 import { preparerSeed } from "../Data/seedUpdate";
-import { fenetreSuggeree } from "../Logic/avis";
+import { NOM_SOURCE, suggestionFenetre } from "../Logic/avis";
 import { ficheDe, ficheVide } from "../Models/fiche";
 import type { FicheVin } from "../Models/types";
 import {
@@ -93,14 +93,15 @@ const BottleEdit = ({ navigation, route }: any) => {
   const [boireA, setBoireA] = useState(texte(ligne?.boireA));
   const [notes, setNotes] = useState(ligne?.notes ?? "");
 
-  // La fenêtre que proposent les Fidèles de Bacchus pour ce millésime, s'ils ont
-  // recommandé le vin. Un millésime en cours de frappe ne propose rien.
+  // La fenêtre à proposer pour ce millésime : celle des Fidèles de Bacchus s'ils ont
+  // recommandé le vin, sinon le potentiel de garde de la SAQ quand elle en donne un.
+  // Un millésime en cours de frappe ne propose rien.
   const [avis] = useState(() => {
     preparerSeed();
     return seedAvis(base.codeSaq);
   });
   const anneeLot = annee(millesime);
-  const suggestion = Number.isNaN(anneeLot) ? null : fenetreSuggeree(avis, anneeLot);
+  const suggestion = Number.isNaN(anneeLot) ? null : suggestionFenetre(avis, base.garde, anneeLot);
   const suggestionDe = texte(suggestion?.boireDe);
   const suggestionA = texte(suggestion?.boireA);
   const suggestionAppliquee = !!suggestion && boireDe === suggestionDe && boireA === suggestionA;
@@ -374,14 +375,14 @@ const BottleEdit = ({ navigation, route }: any) => {
           />
         </View>
         {!!shown(errors.fenetre) && <HelperText type="error">{shown(errors.fenetre)}</HelperText>}
-        {suggestionAppliquee && (
+        {!!suggestion && suggestionAppliquee && (
           <HelperText type="info" style={styles.suggestion}>
-            Window suggested by Les Fidèles de Bacchus.
+            Window suggested by {NOM_SOURCE[suggestion.source]}.
           </HelperText>
         )}
         {!!suggestion && !suggestionAppliquee && (
           <Button icon="lightbulb-outline" mode="text" onPress={applySuggestion} style={styles.suggestion}>
-            Use Fidèles de Bacchus: {suggestionDe} – {suggestionA}
+            Use {suggestion.source === "bacchus" ? "Fidèles de Bacchus" : "SAQ"}: {suggestionDe} – {suggestionA}
           </Button>
         )}
         <TextInput
