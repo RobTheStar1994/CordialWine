@@ -29,7 +29,7 @@ module.exports = {
     [
       "expo-camera",
       {
-        cameraPermission: "Cordial utilise la caméra pour scanner le code-barres des bouteilles.",
+        cameraPermission: "Cordial uses the camera to scan the barcode on wine bottles.",
         microphonePermission: false,
         recordAudioAndroid: false,
       },

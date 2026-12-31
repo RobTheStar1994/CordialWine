@@ -13,6 +13,7 @@ import { ProfileSelectorModal } from "~/Components/ProfileSelectorModal";
 import { ConfirmationDialog } from "~/Components/ConfirmationDialog";
 import { useModalToggler } from "~/Hooks/useModalToggler";
 import { contactSupport } from "~/Utils/support.utils";
+import { cellierSelector } from "~/Cellier/Utils/selectors";
 
 export default function Settings({ navigation }) {
   const dispatch = useDispatch();
@@ -20,9 +21,10 @@ export default function Settings({ navigation }) {
   const ingredients = useSelector(allIngredientsSelector);
   const profiles = useSelector(allProfilesSelector);
   const selectedProfile = useSelector(selectedProfileSelector);
+  const cellier = useSelector(cellierSelector);
 
   const handleBackupPress = async () => {
-    await createBackupFile(cocktails, ingredients, profiles);
+    await createBackupFile(cocktails, ingredients, profiles, cellier);
   };
   const handleImportBackupPress = async () => {
     await importBackupFile(dispatch);

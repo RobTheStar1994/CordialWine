@@ -16,7 +16,7 @@ npm run lint       # eslint over the repo
 npm test           # jest
 ```
 
-Jest is wired up but **no test files exist yet** — `npm test` currently finds nothing to run.
+`npm test` covers the wine cellar module only (see below); the cocktail side has no tests. `npm run typecheck` checks the TypeScript in `src/Cellier/`.
 
 ## Import alias
 
@@ -53,6 +53,16 @@ Bundled cocktail photos are `src/CocktailImages/<id>.jpg`, resolved by a hardcod
 
 ### UI
 `react-native-paper` (Material 3) with a custom theme in [src/Constants/theme.js](src/Constants/theme.js), passed to both `PaperProvider` and the navigation container. `@shopify/flash-list` for long lists.
+
+## Wine cellar module (`src/Cellier/`)
+
+A fourth tab, **Cellar**, added in this fork. Everything lives in `src/Cellier/`, in TypeScript, so the cocktail side stays mergeable with upstream. The only touch points outside it: the tab in [tabs.js](src/Navigation/tabs.js), one line in [stack.js](src/Navigation/stack.js), the `cellier` slice in [store.js](store.js), and the cellar being included in the backup file ([backup.utils.js](src/Utils/backup.utils.js), [Settings.js](src/Screens/Settings.js)).
+
+- **Naming**: domain code is in French (`FicheVin`, `Bouteille`, `Cave`, `lookupParCup`), matching the SAQ data. **UI text is English**, like the rest of Cordial. Wine attributes are shown as the SAQ provides them ("Rouge", "Vallée du Rhône").
+- **State**: `state.cellier` — same hand-written Redux style as the cocktails (`Reducers/cellierActions.ts`, `cellierReducer.ts`), selectors in `Utils/selectors.ts`. A wine (`Vin`, identified by its barcode or SAQ code) is shared by its bottle lots (`Bouteille`: vintage, quantity, cellar, spot, price, drinking window). Records carry `majLe` and are soft-deleted (`supprime`) so a family sync can be added later without migrating data — always read through the selectors, which filter deleted records.
+- **Lookup** (`Lookup/chain.ts`): bundled seed (`assets/seed/vins.json`, ~2,500 SAQ wines, works offline) → SAQ search → Open Food Facts → web. SAQ search wants the barcode as a 14-digit GTIN (`cupPourSaq`). Every source fails silently to the next one.
+- **Screens**: `CellarScreen` (tab: Cellar / Wishlist / History), `WineAdd` (scan, search, manual), `BottleEdit` (form), `BottleDetails`. They reuse Cordial's components and patterns (`ConfirmationDialog`, `useModalToggler`, Paper cards, FABs) — keep it that way rather than introducing new UI idioms.
+- **Tests**: `npm test` (logic, lookup parsers against fixtures, reducer) and `npm run typecheck`. The SAQ site changes without notice: when a lookup stops working, re-check the live responses before trusting the fixtures.
 
 ## Directory map
 - `src/Reducers/` — Redux actions + reducers (paired `*Actions.js` / `*Reducer.js`)

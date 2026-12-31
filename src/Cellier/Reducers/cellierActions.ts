@@ -1,0 +1,143 @@
+import { normalizeCup } from "../Models/cup";
+import type { Bouteille, Cave, FicheVin, Souhait, Vin } from "../Models/types";
+import type { EtatCellier } from "./cellierReducer";
+
+export const SET_CELLIER = "SET_CELLIER";
+export const CREATE_CAVE = "CREATE_CAVE";
+export const UPDATE_CAVE = "UPDATE_CAVE";
+export const DELETE_CAVE = "DELETE_CAVE";
+export const SET_SELECTED_CAVE = "SET_SELECTED_CAVE";
+export const ADD_BOUTEILLE = "ADD_BOUTEILLE";
+export const UPDATE_BOUTEILLE = "UPDATE_BOUTEILLE";
+export const DELETE_BOUTEILLE = "DELETE_BOUTEILLE";
+export const ADJUST_QUANTITE = "ADJUST_QUANTITE";
+export const DRINK_BOUTEILLE = "DRINK_BOUTEILLE";
+export const DELETE_DEGUSTATION = "DELETE_DEGUSTATION";
+export const ADD_SOUHAITS = "ADD_SOUHAITS";
+export const DELETE_SOUHAIT = "DELETE_SOUHAIT";
+
+/** Identifiant local. Chaîne, unique sur un appareil et très probablement entre appareils. */
+export const nouvelId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+export const aujourdhui = () => {
+  const d = new Date();
+  const deux = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`;
+};
+
+/**
+ * Deux scans du même produit doivent retomber sur le même vin : l'identité vient du
+ * CUP, sinon du code SAQ. Une saisie manuelle sans code reçoit un identifiant neuf.
+ */
+export function vinIdPour(fiche: FicheVin): string {
+  if (fiche.cup) return `cup-${normalizeCup(fiche.cup)}`;
+  if (fiche.codeSaq) return `saq-${fiche.codeSaq}`;
+  return `vin-${nouvelId()}`;
+}
+
+/** Les champs du lot que l'utilisateur saisit. */
+export type SaisieBouteille = Pick<
+  Bouteille,
+  | "caveId"
+  | "millesime"
+  | "quantite"
+  | "emplacement"
+  | "dateAchat"
+  | "prixPaye"
+  | "boireDe"
+  | "boireA"
+  | "notes"
+>;
+
+/** Remplace tout le cellier (import d'une sauvegarde). */
+export const setCellier = (cellier: EtatCellier) => ({ type: SET_CELLIER, cellier }) as const;
+
+export const createCave = ({ id = nouvelId(), nom = "" }) =>
+  ({ type: CREATE_CAVE, cave: { id, nom, majLe: Date.now() } as Cave }) as const;
+
+export const updateCave = ({ id = "", nom = "" }) =>
+  ({ type: UPDATE_CAVE, id, nom, majLe: Date.now() }) as const;
+
+/** Les bouteilles du cellier supprimé sont déplacées vers le cellier par défaut. */
+export const deleteCave = ({ id = "" }) => ({ type: DELETE_CAVE, id, majLe: Date.now() }) as const;
+
+/** null = tous les celliers. */
+export const setSelectedCave = ({ id = null as string | null }) =>
+  ({ type: SET_SELECTED_CAVE, id }) as const;
+
+/** Ajoute un lot; crée le vin s'il est inconnu, sinon rafraîchit sa fiche. */
+export const addBouteille = ({
+  id = nouvelId(),
+  fiche,
+  saisie,
+  souhaitId,
+}: {
+  id?: string;
+  fiche: FicheVin;
+  saisie: SaisieBouteille;
+  souhaitId?: string; // souhait exaucé par cet achat, à retirer de la liste
+}) => {
+  const majLe = Date.now();
+  const vin: Vin = { ...fiche, id: vinIdPour(fiche), majLe };
+  const bouteille: Bouteille = { ...saisie, id, vinId: vin.id, statut: "enCave", majLe };
+  return { type: ADD_BOUTEILLE, vin, bouteille, souhaitId } as const;
+};
+
+export const updateBouteille = ({
+  id = "",
+  fiche,
+  saisie,
+}: {
+  id: string;
+  fiche: FicheVin;
+  saisie: SaisieBouteille;
+}) => ({ type: UPDATE_BOUTEILLE, id, fiche, saisie, majLe: Date.now() }) as const;
+
+export const deleteBouteille = ({ id = "" }) =>
+  ({ type: DELETE_BOUTEILLE, id, majLe: Date.now() }) as const;
+
+export const adjustQuantite = ({ id = "", delta = 1 }) =>
+  ({ type: ADJUST_QUANTITE, id, delta, majLe: Date.now() }) as const;
+
+/** Retire une bouteille du lot et consigne la dégustation. */
+export const drinkBouteille = ({
+  id = "",
+  note = null as number | null,
+  commentaire = "",
+  date = aujourdhui(),
+}) =>
+  ({
+    type: DRINK_BOUTEILLE,
+    id,
+    degustation: { id: nouvelId(), note, commentaire, date },
+    majLe: Date.now(),
+  }) as const;
+
+export const deleteDegustation = ({ id = "" }) =>
+  ({ type: DELETE_DEGUSTATION, id, majLe: Date.now() }) as const;
+
+export const addSouhaits = (entrees: Array<{ nom: string; fiche?: FicheVin | null }>) => {
+  const majLe = Date.now();
+  const souhaits: Souhait[] = entrees
+    .filter((e) => e.nom.trim())
+    .map((e) => ({ id: nouvelId(), nom: e.nom.trim(), fiche: e.fiche ?? null, majLe }));
+  return { type: ADD_SOUHAITS, souhaits } as const;
+};
+
+export const deleteSouhait = ({ id = "" }) =>
+  ({ type: DELETE_SOUHAIT, id, majLe: Date.now() }) as const;
+
+export type ActionCellier =
+  | ReturnType<typeof setCellier>
+  | ReturnType<typeof createCave>
+  | ReturnType<typeof updateCave>
+  | ReturnType<typeof deleteCave>
+  | ReturnType<typeof setSelectedCave>
+  | ReturnType<typeof addBouteille>
+  | ReturnType<typeof updateBouteille>
+  | ReturnType<typeof deleteBouteille>
+  | ReturnType<typeof adjustQuantite>
+  | ReturnType<typeof drinkBouteille>
+  | ReturnType<typeof deleteDegustation>
+  | ReturnType<typeof addSouhaits>
+  | ReturnType<typeof deleteSouhait>;

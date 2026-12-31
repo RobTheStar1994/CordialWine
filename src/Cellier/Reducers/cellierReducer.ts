@@ -1,0 +1,165 @@
+import type { Bouteille, Cave, Degustation, Souhait, Suivi, Vin } from "../Models/types";
+import {
+  ADD_BOUTEILLE,
+  ADD_SOUHAITS,
+  ADJUST_QUANTITE,
+  CREATE_CAVE,
+  DELETE_BOUTEILLE,
+  DELETE_CAVE,
+  DELETE_DEGUSTATION,
+  DELETE_SOUHAIT,
+  DRINK_BOUTEILLE,
+  SET_CELLIER,
+  SET_SELECTED_CAVE,
+  UPDATE_BOUTEILLE,
+  UPDATE_CAVE,
+  type ActionCellier,
+} from "./cellierActions";
+
+/** Toujours présent, jamais supprimable : il recueille les bouteilles des celliers supprimés. */
+export const DEFAULT_CAVE_ID = "cave-defaut";
+
+export interface EtatCellier {
+  caves: Cave[];
+  vins: Vin[];
+  bouteilles: Bouteille[];
+  degustations: Degustation[];
+  souhaits: Souhait[];
+  selectedCaveId: string | null; // null = tous les celliers
+}
+
+export const initialState: EtatCellier = {
+  caves: [{ id: DEFAULT_CAVE_ID, nom: "My Cellar", majLe: 0 }],
+  vins: [],
+  bouteilles: [],
+  degustations: [],
+  souhaits: [],
+  selectedCaveId: null,
+};
+
+/** Suppression logique : l'enregistrement reste pour qu'une synchro future la propage. */
+function marquerSupprime<T extends Suivi & { id: string }>(liste: T[], id: string, majLe: number): T[] {
+  return liste.map((e) => (e.id === id ? { ...e, supprime: true, majLe } : e));
+}
+
+function modifierBouteille(
+  state: EtatCellier,
+  id: string,
+  modifier: (b: Bouteille) => Bouteille,
+): EtatCellier {
+  return { ...state, bouteilles: state.bouteilles.map((b) => (b.id === id ? modifier(b) : b)) };
+}
+
+/** Une sauvegarde peut venir d'une version antérieure : on complète ce qui manque. */
+function normaliser(cellier: Partial<EtatCellier>): EtatCellier {
+  const etat = { ...initialState, ...cellier };
+  const aDefaut = etat.caves.some((c) => c.id === DEFAULT_CAVE_ID && !c.supprime);
+  return aDefaut ? etat : { ...etat, caves: [...initialState.caves, ...etat.caves] };
+}
+
+export default (state: EtatCellier = initialState, action: ActionCellier): EtatCellier => {
+  switch (action.type) {
+    case SET_CELLIER:
+      return normaliser(action.cellier);
+
+    case CREATE_CAVE:
+      return { ...state, caves: [...state.caves, action.cave] };
+
+    case UPDATE_CAVE:
+      return {
+        ...state,
+        caves: state.caves.map((c) =>
+          c.id === action.id ? { ...c, nom: action.nom, majLe: action.majLe } : c,
+        ),
+      };
+
+    case DELETE_CAVE:
+      if (action.id === DEFAULT_CAVE_ID) return state;
+      return {
+        ...state,
+        caves: marquerSupprime(state.caves, action.id, action.majLe),
+        bouteilles: state.bouteilles.map((b) =>
+          b.caveId === action.id ? { ...b, caveId: DEFAULT_CAVE_ID, majLe: action.majLe } : b,
+        ),
+        selectedCaveId: state.selectedCaveId === action.id ? null : state.selectedCaveId,
+      };
+
+    case SET_SELECTED_CAVE:
+      return { ...state, selectedCaveId: action.id };
+
+    case ADD_BOUTEILLE: {
+      const connu = state.vins.some((v) => v.id === action.vin.id);
+      return {
+        ...state,
+        vins: connu
+          ? state.vins.map((v) => (v.id === action.vin.id ? action.vin : v))
+          : [...state.vins, action.vin],
+        bouteilles: [...state.bouteilles, action.bouteille],
+        souhaits: action.souhaitId
+          ? marquerSupprime(state.souhaits, action.souhaitId, action.bouteille.majLe)
+          : state.souhaits,
+      };
+    }
+
+    case UPDATE_BOUTEILLE: {
+      const lot = state.bouteilles.find((b) => b.id === action.id);
+      if (!lot) return state;
+      const { saisie, fiche, majLe } = action;
+      return {
+        ...state,
+        // la fiche est partagée : la corriger sur un lot la corrige sur tous les millésimes
+        vins: state.vins.map((v) => (v.id === lot.vinId ? { ...v, ...fiche, majLe } : v)),
+        bouteilles: state.bouteilles.map((b) =>
+          b.id === action.id
+            ? { ...b, ...saisie, statut: saisie.quantite > 0 ? "enCave" : "bue", majLe }
+            : b,
+        ),
+      };
+    }
+
+    case DELETE_BOUTEILLE:
+      return { ...state, bouteilles: marquerSupprime(state.bouteilles, action.id, action.majLe) };
+
+    case ADJUST_QUANTITE:
+      return modifierBouteille(state, action.id, (b) => {
+        const quantite = Math.max(0, b.quantite + action.delta);
+        return { ...b, quantite, statut: quantite > 0 ? "enCave" : "bue", majLe: action.majLe };
+      });
+
+    case DRINK_BOUTEILLE: {
+      const lot = state.bouteilles.find((b) => b.id === action.id);
+      if (!lot || lot.quantite < 1) return state;
+      const vin = state.vins.find((v) => v.id === lot.vinId);
+      const quantite = lot.quantite - 1;
+      const degustation: Degustation = {
+        ...action.degustation,
+        bouteilleId: lot.id,
+        nomVin: vin?.nom ?? "",
+        millesime: lot.millesime,
+        majLe: action.majLe,
+      };
+      return {
+        ...modifierBouteille(state, lot.id, (b) => ({
+          ...b,
+          quantite,
+          statut: quantite > 0 ? "enCave" : "bue",
+          majLe: action.majLe,
+        })),
+        degustations: [...state.degustations, degustation],
+      };
+    }
+
+    case DELETE_DEGUSTATION:
+      return {
+        ...state,
+        degustations: marquerSupprime(state.degustations, action.id, action.majLe),
+      };
+
+    case ADD_SOUHAITS:
+      return { ...state, souhaits: [...state.souhaits, ...action.souhaits] };
+
+    case DELETE_SOUHAIT:
+      return { ...state, souhaits: marquerSupprime(state.souhaits, action.id, action.majLe) };
+  }
+  return state;
+};

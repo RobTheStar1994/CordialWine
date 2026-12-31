@@ -4,6 +4,7 @@ import { combineReducers } from "redux";
 import cocktailsReducer from "~/Reducers/cocktailsReducer";
 import ingredientsReducer from "~/Reducers/ingredientsReducer";
 import profilesReducer from "~/Reducers/profilesReducer";
+import cellierReducer from "~/Cellier/Reducers/cellierReducer";
 import { configureStore } from "@reduxjs/toolkit";
 
 // Custom redux-persist storage backed by expo-file-system's legacy API.
@@ -46,12 +47,13 @@ const rootReducer = combineReducers({
   cocktails: cocktailsReducer,
   ingredients: ingredientsReducer,
   profiles: profilesReducer,
+  cellier: cellierReducer,
 });
 
 const persistConfig = {
   key: "root",
   storage: expoFileSystemStorage,
-  whitelist: ["cocktails", "ingredients", "profiles"],
+  whitelist: ["cocktails", "ingredients", "profiles", "cellier"],
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

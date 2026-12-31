@@ -12,6 +12,7 @@ import { useDispatch } from "react-redux";
 import { useEffect } from "react";
 import { refreshDefaultCocktails } from "~/Reducers/cocktailsActions";
 import { refreshDefaultIngredients } from "~/Reducers/ingredientsActions";
+import { cellierScreens } from "~/Cellier/Navigation/cellierScreens";
 
 const StackNavigator = createStackNavigator();
 
@@ -85,6 +86,7 @@ function Stack() {
             title: "Edit Ingredient",
           })}
         />
+        {cellierScreens(StackNavigator)}
       </StackNavigator.Navigator>
     </NavigationContainer>
   );

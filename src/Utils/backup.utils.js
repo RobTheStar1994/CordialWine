@@ -6,6 +6,7 @@ import { setCocktails } from "~/Reducers/cocktailsActions";
 import { setIngredients } from "~/Reducers/ingredientsActions";
 import { setProfiles } from "~/Reducers/profilesActions";
 import { DEFAULT_PROFILE_ID } from "~/Reducers/profilesReducer";
+import { setCellier } from "~/Cellier/Reducers/cellierActions";
 import { stringifyError } from "./string.utils";
 
 const BACKUP_FILE_NAME = "cordial_backup.json";
@@ -37,9 +38,9 @@ export const saveFile = async (uri, filename = BACKUP_FILE_NAME, mimetype = "app
   }
 };
 
-export const createBackupFile = async (cocktails, ingredients, profiles) => {
+export const createBackupFile = async (cocktails, ingredients, profiles, cellier) => {
   try {
-    const jsonString = JSON.stringify({ cocktails: cocktails, ingredients: ingredients, profiles: profiles });
+    const jsonString = JSON.stringify({ cocktails: cocktails, ingredients: ingredients, profiles: profiles, cellier: cellier });
     await FileSystem.writeAsStringAsync(BACKUP_FILE_INTERNAL_PATH, jsonString);
     await saveFile(BACKUP_FILE_INTERNAL_PATH);
   } catch (error) {
@@ -66,6 +67,10 @@ export const importBackupFile = async (dispatch) => {
     dispatch(setCocktails(json?.cocktails));
     dispatch(setIngredients(json?.ingredients));
     dispatch(setProfiles(json?.profiles));
+    // Backups made before the wine cellar existed have no cellar: leave the current one alone.
+    if (json?.cellier) {
+      dispatch(setCellier(json.cellier));
+    }
   } catch (error) {
     Alert.alert("Error while importing backup file", stringifyError(error));
   }
