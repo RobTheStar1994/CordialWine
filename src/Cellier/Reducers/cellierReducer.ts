@@ -1,4 +1,5 @@
 import type { Bouteille, Cave, Degustation, Souhait, Suivi, Vin } from "../Models/types";
+import { fusionner } from "../Sync/merge";
 import {
   ADD_BOUTEILLE,
   ADD_SOUHAITS,
@@ -9,11 +10,14 @@ import {
   DELETE_DEGUSTATION,
   DELETE_SOUHAIT,
   DRINK_BOUTEILLE,
+  MERGE_DISTANT,
   SET_CELLIER,
+  SET_FOYER,
   SET_SELECTED_CAVE,
   UPDATE_BOUTEILLE,
   UPDATE_CAVE,
   type ActionCellier,
+  type Enregistrement,
 } from "./cellierActions";
 
 /** Toujours présent, jamais supprimable : il recueille les bouteilles des celliers supprimés. */
@@ -26,6 +30,8 @@ export interface EtatCellier {
   degustations: Degustation[];
   souhaits: Souhait[];
   selectedCaveId: string | null; // null = tous les celliers
+  /** Cellier familial auquel cet appareil est relié (voir Sync/); null = local seulement. */
+  foyerId: string | null;
 }
 
 export const initialState: EtatCellier = {
@@ -35,6 +41,7 @@ export const initialState: EtatCellier = {
   degustations: [],
   souhaits: [],
   selectedCaveId: null,
+  foyerId: null,
 };
 
 /** Suppression logique : l'enregistrement reste pour qu'une synchro future la propage. */
@@ -51,8 +58,14 @@ function modifierBouteille(
 }
 
 /** Une sauvegarde peut venir d'une version antérieure : on complète ce qui manque. */
-function normaliser(cellier: Partial<EtatCellier>): EtatCellier {
-  const etat = { ...initialState, ...cellier };
+function normaliser(cellier: Partial<EtatCellier>, actuel: EtatCellier): EtatCellier {
+  // le foyer et le cellier affiché sont des réglages de cet appareil, pas des données
+  const etat = {
+    ...initialState,
+    ...cellier,
+    foyerId: actuel.foyerId,
+    selectedCaveId: actuel.selectedCaveId,
+  };
   const aDefaut = etat.caves.some((c) => c.id === DEFAULT_CAVE_ID && !c.supprime);
   return aDefaut ? etat : { ...etat, caves: [...initialState.caves, ...etat.caves] };
 }
@@ -60,7 +73,7 @@ function normaliser(cellier: Partial<EtatCellier>): EtatCellier {
 export default (state: EtatCellier = initialState, action: ActionCellier): EtatCellier => {
   switch (action.type) {
     case SET_CELLIER:
-      return normaliser(action.cellier);
+      return normaliser(action.cellier, state);
 
     case CREATE_CAVE:
       return { ...state, caves: [...state.caves, action.cave] };
@@ -157,6 +170,15 @@ export default (state: EtatCellier = initialState, action: ActionCellier): EtatC
 
     case ADD_SOUHAITS:
       return { ...state, souhaits: [...state.souhaits, ...action.souhaits] };
+
+    case SET_FOYER:
+      return { ...state, foyerId: action.id };
+
+    case MERGE_DISTANT: {
+      const locaux: Enregistrement[] = state[action.collection];
+      const fusion = fusionner(locaux, action.enregistrements);
+      return fusion === locaux ? state : { ...state, [action.collection]: fusion };
+    }
 
     case DELETE_SOUHAIT:
       return { ...state, souhaits: marquerSupprime(state.souhaits, action.id, action.majLe) };

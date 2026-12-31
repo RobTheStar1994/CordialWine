@@ -13,7 +13,15 @@ const toutesLesBouteilles = (state: EtatAvecCellier) => state.cellier.bouteilles
 const toutesLesDegustations = (state: EtatAvecCellier) => state.cellier.degustations;
 const tousLesSouhaits = (state: EtatAvecCellier) => state.cellier.souhaits;
 
-export const cellierSelector = (state: EtatAvecCellier) => state.cellier;
+const etatCellier = (state: EtatAvecCellier) => state.cellier;
+
+/** Le cellier tel qu'il part dans une sauvegarde : sans le code du foyer, qui est un secret. */
+export const cellierSelector = createSelector([etatCellier], (cellier) => ({
+  ...cellier,
+  foyerId: null,
+}));
+
+export const foyerIdSelector = (state: EtatAvecCellier) => state.cellier.foyerId;
 export const selectedCaveIdSelector = (state: EtatAvecCellier) => state.cellier.selectedCaveId;
 
 export const cavesSelector = createSelector([toutesLesCaves], (caves) =>

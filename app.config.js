@@ -1,3 +1,12 @@
+// Family sync (src/Cellier/Sync) is optional: it turns on when this file exists.
+// It is not committed — see docs/family-sync-setup.md.
+let firebase = null;
+try {
+  firebase = require("./firebase.config.json");
+} catch (_e) {
+  // no Firebase project configured on this machine: the cellar stays on-device
+}
+
 module.exports = {
   name: "Cordial",
   slug: "cordial-cocktail-recipes-app",
@@ -54,6 +63,7 @@ module.exports = {
     eas: {
       projectId: "18487ce7-0cdf-4d98-8185-c6f0be8196e3",
     },
+    firebase,
   },
   updates: {
     enabled: false,

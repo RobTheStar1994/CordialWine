@@ -32,16 +32,25 @@ import {
 } from "../Logic/cave";
 import type { Souhait } from "../Models/types";
 import { addSouhaits, deleteDegustation, deleteSouhait } from "../Reducers/cellierActions";
+import { useStatutSync, useSyncFamiliale } from "../Sync/useSync";
 import { formatPrix } from "../Utils/labels";
 import {
   cavesSelector,
   degustationsSelector,
+  foyerIdSelector,
   lignesCaveSelector,
   selectedCaveIdSelector,
   souhaitsSelector,
 } from "../Utils/selectors";
 
 type Vue = "cellar" | "wishlist" | "history";
+
+const SYNC_ICON = {
+  inactif: "cloud-off-outline",
+  connexion: "cloud-sync-outline",
+  actif: "cloud-check-outline",
+  erreur: "cloud-alert",
+};
 
 const sansAccents = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -59,6 +68,9 @@ const CellarScreen = ({ navigation }: any) => {
   const caves = useSelector(cavesSelector);
   const selectedCaveId = useSelector(selectedCaveIdSelector);
   const selectedCave = caves.find((c) => c.id === selectedCaveId);
+  const foyerId = useSelector(foyerIdSelector);
+  const statutSync = useStatutSync();
+  useSyncFamiliale();
 
   const [isFiltersVisible, hideFilters, showFilters] = useModalToggler();
   const [isCellarsVisible, hideCellars, showCellars] = useModalToggler();
@@ -175,11 +187,23 @@ const CellarScreen = ({ navigation }: any) => {
           />
         )}
         {vue === "cellar" && (
-          <Text variant="labelLarge" style={styles.summary}>
-            {selectedCave ? selectedCave.nom : "All cellars"} · {resume.bouteilles} bottle
-            {resume.bouteilles === 1 ? "" : "s"}
-            {resume.valeur > 0 ? ` · ${formatPrix(Math.round(resume.valeur))}` : ""}
-          </Text>
+          <View style={styles.summaryRow}>
+            <Text variant="labelLarge" style={styles.summary}>
+              {selectedCave ? selectedCave.nom : "All cellars"} · {resume.bouteilles} bottle
+              {resume.bouteilles === 1 ? "" : "s"}
+              {resume.valeur > 0 ? ` · ${formatPrix(Math.round(resume.valeur))}` : ""}
+            </Text>
+            <IconButton
+              icon={foyerId ? SYNC_ICON[statutSync.etat] : "cloud-off-outline"}
+              size={20}
+              style={styles.syncButton}
+              iconColor={
+                foyerId && statutSync.etat === "erreur" ? theme.colors.error : theme.colors.secondary
+              }
+              onPress={() => navigation.navigate("FamilySync")}
+              accessibilityLabel="Family sync"
+            />
+          </View>
         )}
       </View>
       <View style={styles.list}>
@@ -337,10 +361,18 @@ const styles = StyleSheet.create({
   searchBarButton: {
     marginHorizontal: 0,
   },
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 4,
+  },
   summary: {
-    marginTop: 8,
+    flex: 1,
     marginHorizontal: 8,
     color: theme.colors.secondary,
+  },
+  syncButton: {
+    margin: 0,
   },
   list: {
     marginHorizontal: 3,

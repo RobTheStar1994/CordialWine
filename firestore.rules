@@ -1,19 +1,40 @@
 rules_version = '2';
+
+// Cellier familial (src/Cellier/Sync). Un foyer = un cellier partagé; son identifiant
+// est le code d'invitation. Les appareils s'identifient de façon anonyme : ce qui
+// donne accès aux bouteilles, c'est d'être inscrit dans `membres`, et on ne peut
+// s'y inscrire qu'en connaissant le code.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function connecte() {
+      return request.auth != null;
+    }
+
     match /foyers/{foyerId} {
-      // lire un foyer par id est permis à tout utilisateur connecté (nécessaire pour joindre par code)
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
+      function estMembre() {
+        return connecte() && resource.data.membres[request.auth.uid] == true;
+      }
+      // Un non-membre peut modifier le foyer d'une seule façon : s'ajouter lui-même.
+      function sInscrit() {
+        return connecte()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membres'])
+          && request.resource.data.membres.diff(resource.data.membres).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.membres[request.auth.uid] == true;
+      }
+
+      // Lecture par identifiant seulement : il faut déjà connaître le code.
+      // Pas de `list`, sinon n'importe qui pourrait énumérer les codes.
+      allow get: if connecte();
+      allow list: if false;
+      allow create: if connecte()
+        && request.resource.data.membres.keys().hasOnly([request.auth.uid])
         && request.resource.data.membres[request.auth.uid] == true;
-      allow update: if request.auth != null && (
-        resource.data.membres[request.auth.uid] == true
-        // ou: un non-membre peut UNIQUEMENT s'ajouter lui-même aux membres
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membres'])
-            && request.resource.data.membres.diff(resource.data.membres).affectedKeys().hasOnly([request.auth.uid]))
-      );
-      match /{document=**} {
-        allow read, write: if request.auth != null
+      allow update: if estMembre() || sInscrit();
+      allow delete: if false;
+
+      // Caves, vins, bouteilles, dégustations, souhaits : réservés aux membres.
+      match /{collection}/{id} {
+        allow read, write: if connecte()
           && get(/databases/$(database)/documents/foyers/$(foyerId)).data.membres[request.auth.uid] == true;
       }
     }

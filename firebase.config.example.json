@@ -1,0 +1,6 @@
+{
+  "apiKey": "paste from the Firebase console",
+  "authDomain": "your-project-id.firebaseapp.com",
+  "projectId": "your-project-id",
+  "appId": "paste from the Firebase console"
+}

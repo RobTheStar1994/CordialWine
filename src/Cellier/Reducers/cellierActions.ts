@@ -1,5 +1,5 @@
 import { normalizeCup } from "../Models/cup";
-import type { Bouteille, Cave, FicheVin, Souhait, Vin } from "../Models/types";
+import type { Bouteille, Cave, FicheVin, Souhait, Suivi, Vin } from "../Models/types";
 import type { EtatCellier } from "./cellierReducer";
 
 export const SET_CELLIER = "SET_CELLIER";
@@ -15,6 +15,13 @@ export const DRINK_BOUTEILLE = "DRINK_BOUTEILLE";
 export const DELETE_DEGUSTATION = "DELETE_DEGUSTATION";
 export const ADD_SOUHAITS = "ADD_SOUHAITS";
 export const DELETE_SOUHAIT = "DELETE_SOUHAIT";
+export const SET_FOYER = "SET_FOYER";
+export const MERGE_DISTANT = "MERGE_DISTANT";
+
+/** Les collections du cellier partagées entre les appareils d'un foyer. */
+export const COLLECTIONS_SYNC = ["caves", "vins", "bouteilles", "degustations", "souhaits"] as const;
+export type CollectionSync = (typeof COLLECTIONS_SYNC)[number];
+export type Enregistrement = Suivi & { id: string };
 
 /** Identifiant local. Chaîne, unique sur un appareil et très probablement entre appareils. */
 export const nouvelId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -128,6 +135,13 @@ export const addSouhaits = (entrees: Array<{ nom: string; fiche?: FicheVin | nul
 export const deleteSouhait = ({ id = "" }) =>
   ({ type: DELETE_SOUHAIT, id, majLe: Date.now() }) as const;
 
+/** Foyer (cellier familial) auquel cet appareil est relié; null = cellier strictement local. */
+export const setFoyer = ({ id = null as string | null }) => ({ type: SET_FOYER, id }) as const;
+
+/** Enregistrements reçus d'un autre appareil. Le reducer ne garde que les plus récents. */
+export const mergeDistant = (collection: CollectionSync, enregistrements: Enregistrement[]) =>
+  ({ type: MERGE_DISTANT, collection, enregistrements }) as const;
+
 export type ActionCellier =
   | ReturnType<typeof setCellier>
   | ReturnType<typeof createCave>
@@ -141,4 +155,6 @@ export type ActionCellier =
   | ReturnType<typeof drinkBouteille>
   | ReturnType<typeof deleteDegustation>
   | ReturnType<typeof addSouhaits>
-  | ReturnType<typeof deleteSouhait>;
+  | ReturnType<typeof deleteSouhait>
+  | ReturnType<typeof setFoyer>
+  | ReturnType<typeof mergeDistant>;

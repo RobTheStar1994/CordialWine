@@ -38,3 +38,9 @@ yarn-error.*
 # Firebase (console, non commite)
 google-services.json
 GoogleService-Info.plist
+firebase.config.json
+# Firebase CLI / emulator leftovers
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

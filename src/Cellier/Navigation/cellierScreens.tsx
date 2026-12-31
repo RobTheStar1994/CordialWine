@@ -2,6 +2,7 @@ import React from "react";
 
 import BottleDetails from "../Screens/BottleDetails";
 import BottleEdit from "../Screens/BottleEdit";
+import FamilySync from "../Screens/FamilySync";
 import WineAdd from "../Screens/WineAdd";
 
 /**
@@ -22,5 +23,11 @@ export const cellierScreens = (StackNavigator: any) => [
     name="BottleEdit"
     component={BottleEdit}
     options={{ title: "Edit Bottle" }}
+  />,
+  <StackNavigator.Screen
+    key="FamilySync"
+    name="FamilySync"
+    component={FamilySync}
+    options={{ title: "Family Sync" }}
   />,
 ];
