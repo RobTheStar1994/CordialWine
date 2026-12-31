@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
-import { CameraView, useCameraPermissions } from "expo-camera";
 import { ActivityIndicator, Button, Divider, Searchbar, Text } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
 
 import { theme } from "~/Constants/theme";
 
+import BarcodeScanner from "../Components/BarcodeScanner";
 import BottleCard from "../Components/BottleCard";
 import WineCard from "../Components/WineCard";
 import { preparerSeed } from "../Data/seedUpdate";
@@ -31,7 +31,6 @@ const WineAdd = ({ navigation, route }: any) => {
   const dispatch = useDispatch();
   const isFocused = useIsFocused();
   const lignes = useSelector(lignesCaveSelector);
-  const [permission, requestPermission] = useCameraPermissions();
   const [searchQuery, setSearchQuery] = useState<string>(search);
   const [results, setResults] = useState<FicheVin[]>([]);
   const [owned, setOwned] = useState<LigneCave[]>([]);
@@ -123,29 +122,17 @@ const WineAdd = ({ navigation, route }: any) => {
     );
   };
 
-  const camera =
-    Platform.OS === "web" ? null : permission?.granted ? (
-      // démontée hors focus : pas de scan en arrière-plan pendant qu'on remplit le formulaire
-      isFocused && (
-        <CameraView
-          style={styles.camera}
-          barcodeScannerSettings={{ barcodeTypes: ["ean13", "upc_a", "ean8", "upc_e"] }}
-          onBarcodeScanned={({ data }) => {
-            if (normalizeCup(data) !== lastCode.current) lookupCode(data);
-          }}
-        />
-      )
-    ) : (
-      <Button icon="barcode-scan" mode="contained" onPress={requestPermission} style={styles.buttonStyle}>
-        Scan a Barcode
-      </Button>
-    );
-
   const manualDisabled = mode === "wish" && (estUnCode(searchQuery.trim()) || !searchQuery.trim());
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      {camera}
+      <BarcodeScanner
+        // éteinte hors focus : pas de scan en arrière-plan pendant qu'on remplit le formulaire
+        active={isFocused}
+        onScanned={(code) => {
+          if (normalizeCup(code) !== lastCode.current) lookupCode(code);
+        }}
+      />
       <Searchbar
         placeholder="Wine name or barcode number"
         onChangeText={setSearchQuery}
@@ -210,12 +197,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 5,
-  },
-  camera: {
-    height: 220,
-    marginBottom: 5,
-    borderRadius: theme.roundness * 3,
-    overflow: "hidden",
   },
   searchbar: {
     marginVertical: 5,

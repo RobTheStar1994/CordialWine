@@ -22,6 +22,8 @@
     "@react-navigation/stack": "^6.4.1",
     "@reduxjs/toolkit": "^2.2.6",
     "@shopify/flash-list": "2.0.2",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
     "babel-preset-expo": "~54.0.10",
     "expo": "^54.0.0",
     "expo-application": "~7.0.8",
